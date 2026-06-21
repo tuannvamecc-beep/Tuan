@@ -1,0 +1,8 @@
+https://qr.amecc.com.vn
+
+# --- Huong dan (app KHONG doc phan duoi vi da lay dia chi o DONG DAU TIEN) ---
+# 1) Chi khi tunnel qr.amecc.com.vn DA CHAY duoc moi doi ten file nay
+#    thanh:  public_url.txt   (bo phan _SAMPLE), roi khoi dong lai app.
+# 2) Neu dung ngrok hoac IP tinh thi SUA DONG DAU TIEN o tren bang dia chi cua ban,
+#    nho giu nguyen phan dau giao thuc (vi du dang ten-ngrok hoac IP noi bo cua may chu).
+# 3) Muon quay lai tunnel tu dong: xoa hoac doi ten file public_url.txt.

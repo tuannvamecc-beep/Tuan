@@ -1,0 +1,330 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo tem QR — AMECC ERP</title>
+<style>
+/* ── Modal xem trước tem ─────────────────────────────────────────── */
+.qrm-overlay{position:fixed;inset:0;background:rgba(2,8,20,.82);z-index:4000;
+  display:none;align-items:center;justify-content:center;padding:16px;}
+.qrm-overlay.open{display:flex;}
+.qrm-modal{background:#0f1b2e;border:1px solid #1e3a5f;border-radius:16px;
+  padding:18px;width:100%;max-width:430px;box-shadow:0 24px 70px rgba(0,0,0,.6);}
+.qrm-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.qrm-hdr h3{font-size:14px;font-weight:800;color:#e8f1ff;margin:0;letter-spacing:.3px;}
+.qrm-close{background:none;border:none;color:#5b7299;font-size:22px;line-height:1;
+  cursor:pointer;padding:0 4px;}
+.qrm-close:hover{color:#f87171;}
+.qrm-preview{border-radius:12px;padding:14px;margin-bottom:12px;background:#0a1426;}
+.qrm-url{font-size:10px;color:#3f5575;text-align:center;margin-bottom:12px;
+  word-break:break-all;font-family:'JetBrains Mono',monospace;}
+.qrm-btns{display:flex;gap:8px;}
+.qrm-btns button{flex:1;padding:11px 8px;border-radius:9px;border:none;
+  font-size:13px;font-weight:800;cursor:pointer;transition:filter .15s;}
+.qrm-btns button:hover{filter:brightness(1.1);}
+.qrm-btn-one{background:linear-gradient(135deg,#1d4ed8,#00d4ff);color:#fff;}
+.qrm-btn-all{background:#11243f;color:#46e08f;border:1px solid #1e3a5f;}
+
+/* ── Vùng in ẩn (chỉ hiện khi in) ────────────────────────────────── */
+#qrPrintArea{display:none;}
+
+/* ── CSS in tem QR ───────────────────────────────────────────────── */
+@media print{
+  body *{visibility:hidden !important;}
+  #qrPrintArea, #qrPrintArea *{visibility:visible !important;}
+  #qrPrintArea{display:flex !important;position:fixed;inset:0;
+    flex-wrap:wrap;align-content:flex-start;align-items:flex-start;
+    gap:8px;padding:8mm;background:#fff;z-index:99999;}
+  .qrm-card{page-break-inside:avoid;break-inside:avoid;}
+  @page{margin:8mm;}
+}
+</style>
+<style>
+ body{background:#0a1426;color:#e8f1ff;font-family:Arial,sans-serif;margin:0;padding:24px;}
+ h1{font-size:18px;} .note{font-size:12px;color:#7c93b8;margin-bottom:18px;line-height:1.6;}
+ .demo-grid{display:flex;flex-wrap:wrap;gap:16px;background:#fff;padding:18px;border-radius:12px;}
+ .bar{margin:18px 0;display:flex;gap:10px;}
+ .bar button{padding:10px 16px;border:none;border-radius:8px;font-weight:800;cursor:pointer;
+   background:linear-gradient(135deg,#1d4ed8,#00d4ff);color:#fff;font-size:13px;}
+</style></head><body>
+<h1>🏷️ Demo tem QR — công đoạn NHẬP KHO / XUẤT KHO</h1>
+<div class="note">
+  Đây là bản xem trước tem QR (QR thật, quét được nếu URL truy cập được).<br>
+  • Bấm <b>vào một tem</b> để mở modal xem trước &amp; in. • Bấm <b>In tất cả</b> để thử in hàng loạt.<br>
+  • Tem có 3 mốc: <b>CHỜ XỬ LÝ → NHẬP KHO → XUẤT KHO</b>, tự tô xanh theo ngày đã có.
+</div>
+<div class="bar">
+  <button onclick="printAllQR()">🖨 In tất cả (demo)</button>
+</div>
+<div class="demo-grid" id="demoGrid"></div>
+
+<!-- ── Modal xem trước 1 tem ──────────────────────────────────────── -->
+<div class="qrm-overlay" id="qrPrintModal">
+  <div class="qrm-modal">
+    <div class="qrm-hdr">
+      <h3 id="qrm-title">Tem QR — Cấu kiện</h3>
+      <button class="qrm-close" onclick="closeQRPreview()">✕</button>
+    </div>
+    <div class="qrm-preview" id="qrm-preview"><!-- card render ở đây --></div>
+    <div class="qrm-url" id="qrm-url"></div>
+    <div class="qrm-btns">
+      <button class="qrm-btn-all" onclick="printAllQR()">🖨 In tất cả đang lọc (<span id="qrm-count">0</span>)</button>
+      <button class="qrm-btn-one" onclick="printOneQR()">🖨 In tem này</button>
+    </div>
+  </div>
+</div>
+<div id="qrPrintArea"></div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   QR PRINT MODULE — JS
+   Công đoạn của hệ thống: CHỜ XỬ LÝ → NHẬP KHO (IMPORT) → XUẤT KHO (EXPORT)
+═══════════════════════════════════════════════════════════════════════ */
+
+/* Ảnh QR (không cần thư viện) — y như format tham khảo */
+function qrUrl(text, size){
+  return 'https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size +
+         '&data=' + encodeURIComponent(String(text || '')) + '&format=png&qzone=1';
+}
+
+/* Đọc giá trị field linh hoạt (hỗ trợ nhiều biến thể tên cột) */
+function _qg(row, keys){
+  for(const k of keys){
+    if(row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '')
+      return String(row[k]).trim();
+  }
+  return '';
+}
+function _qclean(v){ return (v && v !== '—') ? v : ''; }
+
+/* URL tem QR: ưu tiên cột QR_URL (đã là /track?id=PROJECT/ITEM) */
+function _qrTrackUrl(row){
+  const u = _qg(row, ['QR_URL']);
+  if(u && !u.endsWith('/')) return u;
+  const proj = _qg(row, ['PROJECT','Project','Project_No']);
+  const item = _qg(row, ['ITEM','Item','Assembly_No']);
+  const id   = encodeURIComponent(proj + '/' + item);
+  return window.location.origin + '/track?id=' + id;
+}
+
+/* ── Tạo HTML 1 tem QR (cardW = bề rộng px) ─────────────────────────
+   Layout theo format tham khảo: header AMECC + QR + thông tin +
+   (DWG nếu có) + dải công đoạn 3 mốc + footer.                       */
+function _qrMakeCard(row, cardW){
+  cardW = cardW || 220;
+  const proj   = _qclean(_qg(row, ['PROJECT','Project','Project_No'])) || '—';
+  const item   = _qclean(_qg(row, ['ITEM','Item','Assembly_No'])) || '—';
+  const ship   = _qclean(_qg(row, ['SHIPMENT','Shipment'])) || '—';
+  const cust   = _qclean(_qg(row, ['CUSTOMER','Customer']));
+  const qty    = _qclean(_qg(row, ["Q'TY",'QTY','QUANTITY','Qty']));
+  const weight = _qclean(_qg(row, ['WEIGHT','Weight']));
+  const size   = _qclean(_qg(row, ['SIZE','Size']));
+  const mat    = _qclean(_qg(row, ['MATERIAL','Material']));
+  const deliv  = _qclean(_qg(row, ['Delivery','DELIVERY','Delivery_time']));
+  const imp    = _qclean(_qg(row, ['IMPORT','Import']));
+  const exp    = _qclean(_qg(row, ['EXPORT','Export']));
+  let   dwg    = _qg(row, ['DWG','Dwg']);
+  if(dwg.toLowerCase() === 'n/a' || dwg.toLowerCase() === 'na') dwg = '';
+
+  const trackUrl = _qrTrackUrl(row);
+  const qrPx     = Math.round(cardW * 0.40);
+
+  /* Công đoạn: 3 mốc của hệ thống */
+  const stages = [
+    {lbl:'CHỜ XỬ LÝ', done:true,     color:'#f59e0b'},   // luôn đạt (đã tạo)
+    {lbl:'NHẬP KHO',  done:!!imp,    color:'#16a34a'},
+    {lbl:'XUẤT KHO',  done:!!exp,    color:'#0ea5e9'},
+  ];
+  const dotR = Math.max(10, Math.round(cardW*0.055));
+  const stageHtml = stages.map((s,i) => {
+    const bg  = s.done ? s.color : '#e2e8f0';
+    const brd = s.done ? s.color : '#cbd5e1';
+    const mark = s.done ? '<span style="color:#fff;font-size:'+Math.round(dotR*0.7)+'px;font-weight:900;line-height:'+dotR+'px;">✓</span>' : '';
+    const connector = (i < stages.length-1)
+      ? '<div style="flex:.6;height:2px;background:'+(stages[i+1].done? stages[i+1].color : '#e2e8f0')+';margin-bottom:'+(dotR+2)+'px;"></div>'
+      : '';
+    return '<div style="text-align:center;flex:0 0 auto;">'
+         +   '<div style="width:'+dotR+'px;height:'+dotR+'px;border-radius:50%;margin:0 auto 3px;'
+         +     'background:'+bg+';border:1.5px solid '+brd+';display:flex;align-items:center;justify-content:center;">'+mark+'</div>'
+         +   '<div style="font-size:7px;color:'+(s.done? '#334155':'#94a3b8')+';font-weight:'+(s.done?700:500)+';white-space:nowrap;">'+s.lbl+'</div>'
+         + '</div>'
+         + connector;
+  }).join('');
+
+  /* Khối DWG (ẩn nếu trống) */
+  const dwgHtml = dwg ? (
+    '<div style="display:flex;align-items:center;gap:6px;margin:6px 0;'
+    + 'padding:5px 8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;border-left:3px solid #2563eb;">'
+    +   '<span style="font-size:11px;">📄</span>'
+    +   '<div style="flex:1;min-width:0;">'
+    +     '<div style="font-size:7px;font-weight:700;color:#1d4ed8;text-transform:uppercase;letter-spacing:.4px;">Bản vẽ DWG</div>'
+    +     '<div style="font-size:8px;color:#1d4ed8;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+    +        (dwg.length>40 ? '…'+dwg.slice(-38) : dwg) + '</div>'
+    +   '</div>'
+    + '</div>') : '';
+
+  /* Badge trạng thái */
+  const st = (exp ? 'XUẤT KHO' : imp ? 'NHẬP KHO' : 'CHỜ XỬ LÝ');
+  const stBg  = exp ? '#dcfce7' : imp ? '#dbeafe' : '#fef9c3';
+  const stCol = exp ? '#15803d' : imp ? '#1d4ed8' : '#854d0e';
+
+  const infoLine = (icon, val) => val
+    ? '<div style="font-size:8.5px;color:#475569;margin-bottom:2px;">'+icon+' '+val+'</div>' : '';
+
+  return ''
+  + '<div class="qrm-card" style="width:'+cardW+'px;background:#fff;border-radius:9px;'
+  +   'padding:12px;font-family:Arial,Helvetica,sans-serif;border:1px solid #d7dee8;'
+  +   'display:inline-block;vertical-align:top;color:#111;box-sizing:border-box;">'
+
+  /* Header */
+  + '<div style="display:flex;justify-content:space-between;align-items:center;'
+  +   'border-bottom:2px solid #1F3864;padding-bottom:6px;margin-bottom:8px;">'
+  +   '<div><div style="font-size:11px;font-weight:900;color:#1F3864;letter-spacing:1px;">AMECC ERP</div>'
+  +   '<div style="font-size:8px;color:#64748b;">Quản lý Xuất / Nhập kho</div></div>'
+  +   '<div style="text-align:right;font-size:8px;color:#64748b;">'
+  +     '<div>Dự án: <b style="color:#1F3864;">'+proj+'</b></div>'
+  +     '<div>Lô: <b>'+ship+'</b></div></div>'
+  + '</div>'
+
+  /* QR + thông tin */
+  + '<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:8px;">'
+  +   '<img src="'+qrUrl(trackUrl, 140)+'" width="'+qrPx+'" height="'+qrPx+'" '
+  +        'style="border-radius:4px;border:1px solid #e5edf6;flex-shrink:0;" '
+  +        'onerror="this.style.display=\'none\';this.insertAdjacentHTML(\'afterend\',\'<div style=&quot;width:'+qrPx+'px;height:'+qrPx+'px;border:1px dashed #cbd5e1;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8px;color:#94a3b8;text-align:center;&quot;>QR<br>(mất mạng)</div>\')">'
+  +   '<div style="flex:1;min-width:0;">'
+  +     '<div style="font-size:14px;font-weight:900;color:#0f172a;word-break:break-all;line-height:1.15;margin-bottom:4px;">'+item+'</div>'
+  +     infoLine('👤', cust)
+  +     infoLine('📦 SL:', qty)
+  +     infoLine('⚖', weight ? weight+' kg' : '')
+  +     infoLine('📐', size)
+  +     infoLine('🔩', mat)
+  +     (deliv ? '<div style="font-size:8.5px;color:#d97706;font-weight:700;">🗓 '+deliv+'</div>' : '')
+  +   '</div>'
+  + '</div>'
+
+  + dwgHtml
+
+  /* Dải công đoạn 3 mốc */
+  + '<div style="display:flex;justify-content:space-between;align-items:flex-start;'
+  +   'padding:7px 6px;background:#f8fafc;border:1px solid #eef2f7;border-radius:7px;margin-bottom:7px;">'
+  +   stageHtml
+  + '</div>'
+
+  /* Ngày nhập / xuất + badge */
+  + '<div style="display:flex;gap:6px;margin-bottom:7px;">'
+  +   '<div style="flex:1;border:1px solid #e8f0f8;border-radius:6px;padding:5px 8px;background:#f8fafc;">'
+  +     '<div style="font-size:8px;color:#64748b;font-weight:600;">📥 Nhập kho</div>'
+  +     '<div style="font-size:11px;font-weight:800;color:#15803d;">'+(imp||'—')+'</div></div>'
+  +   '<div style="flex:1;border:1px solid #e8f0f8;border-radius:6px;padding:5px 8px;background:#f8fafc;">'
+  +     '<div style="font-size:8px;color:#64748b;font-weight:600;">📤 Xuất kho</div>'
+  +     '<div style="font-size:11px;font-weight:800;color:#0369a1;">'+(exp||'—')+'</div></div>'
+  + '</div>'
+
+  /* Footer */
+  + '<div style="display:flex;align-items:center;justify-content:space-between;'
+  +   'border-top:1px solid #f1f5f9;padding-top:5px;">'
+  +   '<span style="display:inline-block;padding:2px 9px;border-radius:11px;font-size:9px;'
+  +     'font-weight:800;background:'+stBg+';color:'+stCol+';">'+st+'</span>'
+  +   '<span style="font-size:7px;color:#94a3b8;">Quét QR để cập nhật · '+new Date().toLocaleDateString('vi-VN')+'</span>'
+  + '</div>'
+
+  + '</div>';
+}
+
+/* ── Lấy danh sách dòng cần thao tác ───────────────────────────────
+   Ưu tiên: dòng đã tick (getSelectedRows nếu có) → dòng đang lọc (FIL)
+   → toàn bộ (ALL).                                                    */
+function _qrFilteredList(){
+  if(typeof FIL !== 'undefined' && FIL && FIL.length) return FIL;
+  if(typeof ALL !== 'undefined' && ALL) return ALL;
+  return [];
+}
+function _qrSelectedList(){
+  try{ if(typeof getSelectedRows === 'function'){ const s = getSelectedRows(); if(s && s.length) return s; } }catch(e){}
+  return _qrFilteredList();
+}
+
+/* ── Mở modal xem trước 1 tem (gọi từ nút QR mỗi dòng) ─────────────── */
+let _qrCurrentRow = null;
+function openQRPreview(row){
+  if(!row){ return; }
+  _qrCurrentRow = row;
+  const item = _qclean(_qg(row, ['ITEM','Item','Assembly_No'])) || 'Cấu kiện';
+  document.getElementById('qrm-title').textContent = 'Tem QR — ' + item;
+  document.getElementById('qrm-preview').innerHTML = _qrMakeCard(row, 360);
+  document.getElementById('qrm-url').textContent   = '🔗 ' + _qrTrackUrl(row);
+  const cnt = document.getElementById('qrm-count');
+  if(cnt) cnt.textContent = _qrFilteredList().length.toLocaleString();
+  document.getElementById('qrPrintModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeQRPreview(){
+  document.getElementById('qrPrintModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+/* Đóng khi bấm nền tối / phím Esc */
+document.getElementById('qrPrintModal').addEventListener('click', function(e){
+  if(e.target === this) closeQRPreview();
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') closeQRPreview();
+});
+
+/* ── In: dồn card vào #qrPrintArea rồi window.print() ──────────────── */
+function _qrDoPrint(cards, waitMs){
+  const pa = document.getElementById('qrPrintArea');
+  pa.innerHTML = cards;
+  pa.style.display = 'flex';
+  setTimeout(function(){
+    window.print();
+    setTimeout(function(){ pa.style.display = 'none'; pa.innerHTML = ''; }, 600);
+  }, waitMs || 350);  // chờ ảnh QR tải xong
+}
+
+/* In tem đang xem trong modal */
+function printOneQR(){
+  if(!_qrCurrentRow) return;
+  closeQRPreview();
+  _qrDoPrint(_qrMakeCard(_qrCurrentRow, 240), 400);
+}
+
+/* In toàn bộ danh sách đang lọc (giới hạn 200 để khỏi treo máy in) */
+function printAllQR(){
+  let list = _qrFilteredList();
+  if(!list.length){ alert('Không có cấu kiện nào để in.'); return; }
+  if(list.length > 200){
+    alert('Danh sách có ' + list.length + ' cấu kiện — chỉ in 200 tem đầu mỗi lần để tránh treo máy in.');
+    list = list.slice(0, 200);
+  }
+  closeQRPreview();
+  _qrDoPrint(list.map(r => _qrMakeCard(r, 200)).join(''), 800);
+}
+
+/* In các dòng đã tick chọn (gọi từ nút "In QR" trên thanh công cụ) */
+function printSelectedQR(){
+  let list = _qrSelectedList();
+  if(!list.length){ alert('Chưa chọn cấu kiện nào để in QR.'); return; }
+  if(list.length > 200){
+    alert('Đã chọn ' + list.length + ' cấu kiện — chỉ in 200 tem đầu mỗi lần.');
+    list = list.slice(0, 200);
+  }
+  _qrDoPrint(list.map(r => _qrMakeCard(r, 200)).join(''), 800);
+}
+
+// ===== Dữ liệu mẫu (giống dữ liệu A291 trong dashboard của bạn) =====
+var ALL = [
+ {PROJECT:'A291',ITEM:'BM-1',CUSTOMER:'AMECC',"Q'TY":'1',WEIGHT:'500',SHIPMENT:'LOT1',
+   IMPORT:'2026-06-07',EXPORT:'2026-06-07',STATUS:'EXPORT',DWG:'AM-DWG-001',
+   QR_URL:window.location.origin+'/track?id=A291/BM-1'},
+ {PROJECT:'A291',ITEM:'BM-6',CUSTOMER:'AMECC',"Q'TY":'1',WEIGHT:'500',SHIPMENT:'LOT1',
+   IMPORT:'2026-06-10',EXPORT:'',STATUS:'IMPORT',DWG:'',
+   QR_URL:window.location.origin+'/track?id=A291/BM-6'},
+ {PROJECT:'A291',ITEM:'BM-9',CUSTOMER:'AMECC',"Q'TY":'1',WEIGHT:'500',SHIPMENT:'LOT1',
+   IMPORT:'',EXPORT:'',STATUS:'PENDING',DWG:'',
+   QR_URL:window.location.origin+'/track?id=A291/BM-9'}
+];
+var FIL = ALL;
+// Render 3 tem mẫu vào lưới, mỗi tem click để mở modal
+document.getElementById('demoGrid').innerHTML =
+  ALL.map((r,i)=>'<div style="cursor:pointer" onclick="openQRPreview(ALL['+i+'])">'+_qrMakeCard(r,240)+'</div>').join('');
+document.getElementById('qrm-count').textContent = ALL.length;
+</script>
+</body></html>

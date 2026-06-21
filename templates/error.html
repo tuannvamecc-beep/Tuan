@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Lỗi — QR ERP</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0c0f1d;color:#e2e8f0;font-family:'Inter',sans-serif;
+  display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.box{background:#13172a;border:1px solid #1c2440;border-radius:12px;
+  padding:40px 44px;max-width:460px;width:100%;text-align:center}
+.ico{font-size:44px;margin-bottom:16px}
+h2{font-size:17px;font-weight:700;color:#ff4757;margin-bottom:10px}
+p{font-size:13px;color:#7a85a3;line-height:1.7;word-break:break-all}
+.btns{display:flex;gap:8px;justify-content:center;margin-top:24px}
+a{padding:8px 18px;background:#00d4ff;color:#0c0f1d;border-radius:6px;
+  font-weight:700;font-size:12px;text-decoration:none;transition:opacity .15s}
+a:hover{opacity:.85}
+a.sec{background:transparent;border:1px solid #1c2440;color:#7a85a3}
+a.sec:hover{border-color:#00d4ff;color:#00d4ff}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="ico">⚠️</div>
+  <h2>Đã xảy ra lỗi</h2>
+  <p>{{ message }}</p>
+  <div class="btns">
+    <a href="/dashboard">← Dashboard</a>
+    <a class="sec" href="javascript:history.back()">↩ Quay lại</a>
+  </div>
+</div>
+</body>
+</html>

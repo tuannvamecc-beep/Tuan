@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="theme-color" content="#0c0f1d"/>
+<title>{{ item.item }} — Sản xuất</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0c0f1d;color:#e2e8f0;font-family:'Inter',sans-serif;min-height:100vh;padding:12px}
+.wrap{max-width:540px;margin:0 auto}
+
+/* back */
+.back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+  border-radius:5px;border:1px solid #1c2440;background:transparent;
+  color:#7a85a3;font-size:11px;font-weight:600;text-decoration:none;
+  margin-bottom:12px;transition:all .15s}
+.back:hover{border-color:#00e676;color:#00e676}
+
+/* card */
+.card{background:#13172a;border:1px solid #1c2440;border-radius:12px;
+  padding:18px;margin-bottom:10px}
+.card.prod{border-left:3px solid #00e676}
+.card.qc-card{border-left:3px solid #f5c542}
+
+/* hero */
+.hero{text-align:center;padding:8px 0 12px}
+.module-badge{display:inline-block;padding:3px 10px;border-radius:4px;
+  font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  background:rgba(0,230,118,.12);color:#00e676;border:1px solid rgba(0,230,118,.25);
+  margin-bottom:8px}
+.hero-proj{font-size:11px;color:#7a85a3;letter-spacing:.5px;margin-bottom:3px}
+.hero-item{font-size:26px;font-weight:800;color:#e2e8f0;letter-spacing:-1px;line-height:1.1}
+.hero-sub{font-size:11px;color:#7a85a3;margin-top:5px}
+.pct-bar-wrap{margin-top:12px}
+.pct-label{display:flex;justify-content:space-between;font-size:10px;
+  color:#7a85a3;margin-bottom:5px;font-weight:600}
+.pct-bar{height:8px;border-radius:4px;background:#1c2440;overflow:hidden}
+.pct-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#00e676,#00d4ff);
+  transition:width .5s}
+
+/* section title */
+.sec-title{font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;
+  color:#454f6b;margin-bottom:14px}
+
+/* timeline */
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;align-items:stretch;gap:0;position:relative}
+.tl-left{display:flex;flex-direction:column;align-items:center;width:36px;flex-shrink:0}
+.tl-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;
+  border:2px solid #1c2440;background:#0c0f1d;z-index:1;margin-top:3px;
+  display:flex;align-items:center;justify-content:center}
+.tl-dot.done{background:#00e676;border-color:#00e676}
+.tl-dot.active{background:#0c0f1d;border-color:#f5c542;
+  box-shadow:0 0 0 3px rgba(245,197,66,.2)}
+.tl-dot svg{width:8px;height:8px;fill:#0c0f1d;display:none}
+.tl-dot.done svg{display:block}
+.tl-line{width:2px;background:#1c2440;flex:1;margin:0 auto}
+.tl-line.done{background:#00e676}
+.tl-content{flex:1;padding:2px 0 18px 8px}
+.tl-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.tl-name{font-size:13px;font-weight:700;color:#e2e8f0}
+.tl-name.done{color:#00e676}
+.tl-name.active{color:#f5c542}
+.tl-date{font-size:11px;color:#7a85a3;font-family:monospace}
+.tl-date.done{color:#00e676}
+.tl-btn{margin-top:6px}
+.mark-btn{width:100%;padding:11px;border-radius:8px;border:none;
+  background:#00e676;color:#0c0f1d;font-family:'Inter',sans-serif;
+  font-size:13px;font-weight:700;cursor:pointer;transition:all .18s;
+  display:flex;align-items:center;justify-content:center;gap:6px}
+.mark-btn:hover{opacity:.88;transform:translateY(-1px)}
+.mark-btn:active{transform:translateY(0)}
+.mark-btn:disabled{opacity:.3;cursor:not-allowed;transform:none}
+.mark-btn.active-stage{background:linear-gradient(135deg,#f5c542,#ff9f1c);
+  animation:pulse-btn 2s infinite}
+@keyframes pulse-btn{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,.4)}
+  50%{box-shadow:0 0 0 8px rgba(245,197,66,0)}}
+
+/* QC section */
+.qc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qc-btn{padding:12px;border-radius:8px;border:none;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:700;
+  cursor:pointer;transition:all .18s;display:flex;align-items:center;
+  justify-content:center;gap:7px}
+.qc-pass{background:rgba(0,230,118,.15);color:#00e676;border:1px solid rgba(0,230,118,.3)}
+.qc-fail{background:rgba(255,71,87,.15);color:#ff4757;border:1px solid rgba(255,71,87,.3)}
+.qc-btn:hover{opacity:.8;transform:translateY(-1px)}
+.qc-status-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;
+  border-radius:5px;font-size:11px;font-weight:700}
+.qc-pass-badge{background:rgba(0,230,118,.12);color:#00e676;border:1px solid rgba(0,230,118,.25)}
+.qc-fail-badge{background:rgba(255,71,87,.12);color:#ff4757;border:1px solid rgba(255,71,87,.25)}
+
+/* info rows */
+.row{display:flex;justify-content:space-between;align-items:center;
+  padding:6px 0;border-bottom:1px solid #1c2440}
+.row:last-child{border-bottom:none}
+.rk{font-size:10px;font-weight:600;color:#7a85a3;text-transform:uppercase;letter-spacing:.4px}
+.rv{font-size:12px;color:#e2e8f0;text-align:right;max-width:65%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv.empty{color:#454f6b}
+
+/* confirm overlay */
+#overlay{display:none;position:fixed;inset:0;background:rgba(8,12,26,.88);
+  z-index:99;align-items:center;justify-content:center;padding:16px}
+#overlay.show{display:flex}
+.ovl-box{background:#13172a;border:1px solid #1c2440;border-radius:14px;
+  padding:26px;max-width:360px;width:100%;text-align:center}
+.ovl-ico{font-size:38px;margin-bottom:12px}
+.ovl-title{font-size:16px;font-weight:700;margin-bottom:6px;color:#e2e8f0}
+.ovl-sub{font-size:12px;color:#7a85a3;margin-bottom:6px;line-height:1.5}
+.ovl-item{font-size:14px;font-weight:700;color:#00e676;margin-bottom:18px}
+.ovl-btns{display:flex;gap:8px}
+.c-yes{flex:1;padding:11px;border-radius:7px;border:none;
+  background:#00e676;color:#0c0f1d;font-weight:700;font-size:13px;cursor:pointer}
+.c-no{flex:1;padding:11px;border-radius:7px;border:1px solid #1c2440;
+  background:transparent;color:#7a85a3;font-weight:600;font-size:13px;cursor:pointer}
+.c-yes.fail-btn{background:#ff4757;color:#fff}
+
+/* qc note input */
+.qc-note-wrap{margin-top:10px;text-align:left}
+.qc-note-wrap label{font-size:10px;font-weight:600;color:#7a85a3;
+  text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:5px}
+.qc-note-wrap textarea{width:100%;background:#0c0f1d;border:1px solid #1c2440;
+  color:#e2e8f0;border-radius:7px;padding:8px 10px;font-size:12px;
+  font-family:'Inter',sans-serif;resize:vertical;min-height:64px}
+.qc-note-wrap textarea:focus{outline:none;border-color:#f5c542}
+
+/* toast */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:#13172a;border:1px solid #1c2440;border-radius:8px;
+  padding:10px 20px;font-size:13px;font-weight:600;
+  opacity:0;pointer-events:none;transition:opacity .3s;z-index:200;
+  white-space:nowrap}
+#toast.show{opacity:1}
+#toast.ok{border-color:#00e676;color:#00e676}
+#toast.err{border-color:#ff4757;color:#ff4757}
+#toast.warn{border-color:#f5c542;color:#f5c542}
+
+/* login prompt */
+.login-prompt{text-align:center;padding:12px 0}
+.login-prompt p{font-size:12px;color:#7a85a3;margin-bottom:12px}
+.login-link{display:inline-flex;align-items:center;gap:6px;padding:10px 24px;
+  border-radius:7px;background:#00d4ff;color:#0c0f1d;font-weight:700;
+  font-size:13px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/dashboard">← Dashboard</a>
+
+  <!-- Hero card -->
+  <div class="card prod">
+    <div class="hero">
+      <div class="module-badge">🏭 Sản xuất</div>
+      <div style="margin-bottom:8px">
+        {% set st = item.status or '' %}
+        {% if st == 'HANDOVER' %}<span class="status-badge" style="display:inline-block;padding:3px 10px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:rgba(0,230,118,.12);color:#00e676;border:1px solid rgba(0,230,118,.25)">HANDOVER</span>
+        {% elif st == 'IMPORT' %}<span class="status-badge" style="display:inline-block;padding:3px 10px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:rgba(0,230,118,.12);color:#00e676;border:1px solid rgba(0,230,118,.25)">IMPORT</span>
+        {% elif st == 'EXPORT' %}<span class="status-badge" style="display:inline-block;padding:3px 10px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:rgba(0,212,255,.12);color:#00d4ff;border:1px solid rgba(0,212,255,.25)">EXPORT</span>
+        {% elif st == 'PACKING' %}<span class="status-badge" style="display:inline-block;padding:3px 10px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:rgba(168,85,247,.12);color:#a855f7;border:1px solid rgba(168,85,247,.25)">PACKING</span>
+        {% else %}<span class="status-badge" style="display:inline-block;padding:3px 10px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:rgba(245,197,66,.12);color:#f5c542;border:1px solid rgba(245,197,66,.25)">PENDING</span>{% endif %}
+      </div>
+      <div class="hero-proj">{{ item.project }}</div>
+      <div class="hero-item">{{ item.item }}</div>
+      <div class="hero-sub">
+        {% if item.customer %}{{ item.customer }}{% endif %}
+        {% if item.weight %} · {{ item.weight }} kg{% endif %}
+      </div>
+      <!-- Progress bar -->
+      {% set pct = item.progress_pct | float %}
+      <div class="pct-bar-wrap">
+        <div class="pct-label">
+          <span>Tiến độ</span>
+          <span>{{ pct | int }}%</span>
+        </div>
+        <div class="pct-bar">
+          <div class="pct-fill" style="width:{{ pct }}%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline công đoạn -->
+  <div class="card prod">
+    <div class="sec-title">Công đoạn sản xuất</div>
+    <div class="timeline">
+
+      {% set stages = [
+        ('date_start',    'Start',    '🔧', 'Bắt đầu sản xuất'),
+        ('date_fitup',    'Fit-up',   '🔩', 'Lắp ghép cấu kiện'),
+        ('date_welding',  'Welding',  '⚡', 'Hàn kết cấu'),
+        ('date_shop_out', 'Shop Out', '🚪', 'Xuất xưởng'),
+      ] %}
+
+      {% for field, name, icon, desc in stages %}
+        {% set date_val = item[field] or '' %}
+        {% set prev_field = stages[loop.index0 - 1][0] if loop.index0 > 0 else '' %}
+        {% set prev_done  = (item[prev_field] or '') if prev_field else 'yes' %}
+        {% set is_done    = date_val != '' %}
+        {% set is_active  = (not is_done) and (prev_done != '') %}
+        {% set is_last    = loop.last %}
+
+        <div class="tl-item">
+          <div class="tl-left">
+            <div class="tl-dot {{ 'done' if is_done else ('active' if is_active else '') }}">
+              <svg viewBox="0 0 10 8"><path d="M1 4l3 3 5-6" stroke="#0c0f1d" stroke-width="1.5" fill="none"/></svg>
+            </div>
+            {% if not is_last %}
+            <div class="tl-line {{ 'done' if is_done else '' }}"></div>
+            {% endif %}
+          </div>
+          <div class="tl-content">
+            <div class="tl-header">
+              <span class="tl-name {{ 'done' if is_done else ('active' if is_active else '') }}">
+                {{ icon }} {{ name }}
+              </span>
+              <span class="tl-date {{ 'done' if is_done else '' }}">
+                {{ date_val if is_done else '—' }}
+              </span>
+            </div>
+            {% if authed %}
+              {% if not is_done and is_active and item.status != 'HANDOVER' %}
+              <div class="tl-btn">
+                <button class="mark-btn active-stage"
+                        onclick="markStage('{{ field }}', '{{ name }}')">
+                  ✓ Đánh dấu {{ name }} — hôm nay
+                </button>
+              </div>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+
+      {% if authed %}
+        {% if item.status == 'EXPORT' %}
+        <div style="margin-top:14px">
+          <button class="mark-btn" style="background:#a855f7;color:#fff;font-weight:700"
+                  onclick="markPacking()">
+            📦 Đóng gói (Packing)
+          </button>
+        </div>
+        {% elif item.status == 'PACKING' %}
+        <div style="margin-top:14px;display:flex;align-items:center;gap:8px;padding:10px;
+            border-radius:8px;background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.2)">
+          <span style="font-size:18px">✅</span>
+          <span style="font-size:12px;font-weight:700;color:#a855f7">Hoàn tất — cấu kiện đã Đóng gói</span>
+        </div>
+        {% elif item.status == 'HANDOVER' %}
+        <div style="margin-top:14px;display:flex;align-items:center;gap:8px;padding:10px;
+            border-radius:8px;background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.2)">
+          <span style="font-size:18px">✅</span>
+          <span style="font-size:12px;font-weight:700;color:#00e676">Đã bàn giao (delivered)</span>
+        </div>
+        {% endif %}
+      {% endif %}
+
+    </div>
+  </div>
+
+  <!-- QC card -->
+  <div class="card qc-card">
+    <div class="sec-title">Kiểm tra chất lượng (QC)</div>
+    {% set qc = item.qc_status or '' %}
+    {% if qc == 'PASS' %}
+      <div class="qc-status-badge qc-pass-badge">✅ QC PASS — {{ item.qc_date or '' }}</div>
+      {% if item.qc_by %}<div style="font-size:11px;color:#7a85a3;margin-top:6px">Bởi: {{ item.qc_by }}</div>{% endif %}
+      {% if item.qc_note %}<div style="font-size:12px;color:#94a3b8;margin-top:6px">{{ item.qc_note }}</div>{% endif %}
+    {% elif qc == 'FAIL' %}
+      <div class="qc-status-badge qc-fail-badge">❌ QC FAIL — {{ item.qc_date or '' }}</div>
+      {% if item.qc_note %}<div style="font-size:12px;color:#ff4757;margin-top:6px">{{ item.qc_note }}</div>{% endif %}
+    {% else %}
+      <div style="font-size:12px;color:#7a85a3;margin-bottom:12px">Chưa có kết quả QC</div>
+    {% endif %}
+    {% if authed %}
+    <div class="qc-grid" style="margin-top:12px">
+      <button class="qc-btn qc-pass" onclick="openQC('PASS')" {% if item.status == 'HANDOVER' %}disabled{% endif %}>✅ PASS</button>
+      <button class="qc-btn qc-fail" onclick="openQC('FAIL')" {% if item.status == 'HANDOVER' %}disabled{% endif %}>❌ FAIL</button>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Thông tin chi tiết -->
+  <div class="card">
+    <div class="sec-title">Thông tin chi tiết</div>
+    {% for k, v in [
+      ('Dự án', item.project), ('Cấu kiện', item.item),
+      ('Khách hàng', item.customer), ('Shipment', item.shipment),
+      ('Số lượng', item.quantity), ('Khối lượng', item.weight),
+      ('Vật liệu', item.material), ('Size', item.size),
+      ('Bản vẽ', item.dwg), ('Ghi chú', item.prod_note),
+    ] %}
+    <div class="row">
+      <span class="rk">{{ k }}</span>
+      <span class="rv {% if not v %}empty{% endif %}">{{ v or '—' }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if not authed %}
+  <div class="card">
+    <div class="login-prompt">
+      <p>Đăng nhập để cập nhật tiến độ và QC</p>
+      <a href="{{ login_url }}" class="login-link">🔑 Đăng nhập</a>
+    </div>
+  </div>
+  {% endif %}
+
+</div><!-- /.wrap -->
+
+<!-- Confirm overlay -->
+<div id="overlay">
+  <div class="ovl-box">
+    <div class="ovl-ico" id="ovl-ico">🔧</div>
+    <div class="ovl-title" id="ovl-title">Xác nhận</div>
+    <div class="ovl-sub" id="ovl-sub">Cấu kiện:</div>
+    <div class="ovl-item">{{ item.item }}</div>
+    <div id="qc-note-wrap" class="qc-note-wrap" style="display:none">
+      <label>Ghi chú / Mô tả lỗi</label>
+      <textarea id="qc-note-input" placeholder="Mô tả kết quả kiểm tra..."></textarea>
+    </div>
+    <div class="ovl-btns" style="margin-top:14px">
+      <button class="c-yes" id="ovl-confirm">✓ Xác nhận</button>
+      <button class="c-no" onclick="closeOverlay()">✕ Huỷ</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const QR_ID   = {{ item.qr_id | tojson }};
+const AUTHED  = {{ 'true' if authed else 'false' }};
+let _pendingField = null;
+let _pendingQC    = null;
+
+// ── Stage marking ──────────────────────────────────────────
+function markStage(field, name) {
+  _pendingField = field;
+  _pendingQC    = null;
+  document.getElementById('ovl-ico').textContent   = '✓';
+  document.getElementById('ovl-title').textContent = `Xác nhận: ${name}`;
+  document.getElementById('ovl-sub').textContent   = 'Đánh dấu hoàn thành hôm nay cho:';
+  document.getElementById('qc-note-wrap').style.display = 'none';
+  const btn = document.getElementById('ovl-confirm');
+  btn.className = 'c-yes';
+  btn.textContent = '✓ Xác nhận';
+  btn.onclick = submitStage;
+  document.getElementById('overlay').classList.add('show');
+}
+
+async function submitStage() {
+  if (!_pendingField) return;
+  document.getElementById('ovl-confirm').disabled = true;
+  const today = new Date().toISOString().split('T')[0];
+  try {
+    const r = await fetch('/api/production/mark-stage', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({qr_id: QR_ID, field: _pendingField, date: today})
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Lỗi server');
+    showToast('✅ Đã cập nhật!', 'ok');
+    closeOverlay();
+    setTimeout(() => location.reload(), 900);
+  } catch(e) {
+    showToast('❌ ' + e.message, 'err');
+    document.getElementById('ovl-confirm').disabled = false;
+  }
+}
+
+// ── QC ────────────────────────────────────────────────────
+function openQC(status) {
+  _pendingQC    = status;
+  _pendingField = null;
+  const isPass  = status === 'PASS';
+  document.getElementById('ovl-ico').textContent   = isPass ? '✅' : '❌';
+  document.getElementById('ovl-title').textContent = `QC ${status}`;
+  document.getElementById('ovl-sub').textContent   = 'Kết quả kiểm tra cho:';
+  document.getElementById('qc-note-wrap').style.display = 'block';
+  document.getElementById('qc-note-input').value   = '';
+  const btn = document.getElementById('ovl-confirm');
+  btn.className = isPass ? 'c-yes' : 'c-yes fail-btn';
+  btn.textContent = `✓ Xác nhận ${status}`;
+  btn.onclick = submitQC;
+  document.getElementById('overlay').classList.add('show');
+}
+
+async function submitQC() {
+  if (!_pendingQC) return;
+  document.getElementById('ovl-confirm').disabled = true;
+  const note = document.getElementById('qc-note-input').value.trim();
+  try {
+    const r = await fetch('/api/production/qc', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({qr_id: QR_ID, qc_status: _pendingQC, qc_note: note})
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Lỗi server');
+    showToast(`✅ QC ${_pendingQC} đã lưu`, 'ok');
+    closeOverlay();
+    setTimeout(() => location.reload(), 900);
+  } catch(e) {
+    showToast('❌ ' + e.message, 'err');
+    document.getElementById('ovl-confirm').disabled = false;
+  }
+}
+
+function markPacking() {
+  _pendingField = 'PACKING';
+  _pendingQC    = null;
+  document.getElementById('ovl-ico').textContent   = '📦';
+  document.getElementById('ovl-title').textContent = 'Xác nhận Đóng gói';
+  document.getElementById('ovl-sub').textContent   = 'Xác nhận Đóng gói cho cấu kiện:';
+  document.getElementById('qc-note-wrap').style.display = 'none';
+  const btn = document.getElementById('ovl-confirm');
+  btn.className = 'c-yes';
+  btn.style.backgroundColor = '#a855f7';
+  btn.style.color = '#fff';
+  btn.textContent = '✓ Xác nhận';
+  btn.onclick = submitPacking;
+  document.getElementById('overlay').classList.add('show');
+}
+
+async function submitPacking() {
+  document.getElementById('ovl-confirm').disabled = true;
+  try {
+    const r = await fetch('/api/update-status', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({object_id: QR_ID, status_column: 'PACKING'})
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Lỗi server');
+    showToast('✅ Đã đóng gói!', 'ok');
+    closeOverlay();
+    setTimeout(() => location.reload(), 900);
+  } catch(e) {
+    showToast('❌ ' + e.message, 'err');
+    document.getElementById('ovl-confirm').disabled = false;
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────
+function closeOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+  _pendingField = null; _pendingQC = null;
+}
+document.getElementById('overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeOverlay();
+});
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = 'show ' + (type || '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.className = ''; }, 2800);
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/static/sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# QR ERP v2.1 — Python dependencies
+# Cài đặt:  pip install -r requirements.txt
+
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9      # bắt buộc cho Form/UploadFile của FastAPI
+jinja2>=3.1
+
+pandas>=2.0
+openpyxl>=3.1
+pyarrow>=14.0                # đọc/ghi parquet cache
+
+qrcode[pil]>=7.4
+pillow>=10.0
+
+apscheduler>=3.10            # lịch chạy DB→Excel lúc 17:00 (có fallback nếu thiếu)
+requests>=2.31              # gọi tunnel / mở trình duyệt
+
+# ── Dev / test (KHÔNG bắt buộc khi chạy thật) ──
+# Cài để chạy bộ test:  pip install pytest   rồi   pytest -q
+pytest>=8.0

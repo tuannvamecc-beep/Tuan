@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Đăng nhập — QR IMPORT/EXPORT</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0f1d;--card:#13172a;--border:#1c2440;--border2:#212848;
+  --cyan:#00d4ff;--red:#ff4757;--green:#00e676;
+  --tx1:#dde3f0;--tx2:#7a85a3;--tx3:#454f6b;
+}
+html,body{
+  min-height:100vh;background:var(--bg);
+  font-family:'Inter',sans-serif;color:var(--tx1);
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* ── Background subtle grid ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(0,212,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,.03) 1px, transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+}
+
+.wrap{
+  width:100%;max-width:400px;
+  padding:20px;position:relative;z-index:1;
+}
+
+/* ── Logo ── */
+.logo{
+  text-align:center;margin-bottom:32px;
+}
+.logo-main{
+  font-size:22px;font-weight:800;letter-spacing:.5px;
+}
+.logo-main .hi{color:var(--cyan)}
+.logo-sub{
+  font-size:11px;color:var(--tx3);margin-top:4px;
+  letter-spacing:.5px;text-transform:uppercase;
+}
+
+/* ── Card ── */
+.card{
+  background:var(--card);
+  border:1px solid var(--border2);
+  border-radius:16px;
+  padding:32px 28px 28px;
+  box-shadow:0 24px 64px rgba(0,0,0,.5);
+}
+.card-title{
+  font-size:15px;font-weight:700;margin-bottom:4px;
+}
+.card-sub{
+  font-size:11.5px;color:var(--tx2);margin-bottom:24px;
+}
+
+/* ── Fields ── */
+.field{margin-bottom:16px}
+.field label{
+  display:block;font-size:11px;font-weight:600;
+  color:var(--tx2);letter-spacing:.4px;
+  text-transform:uppercase;margin-bottom:6px;
+}
+.field input{
+  width:100%;background:#080b14;
+  border:1px solid var(--border2);border-radius:8px;
+  color:var(--tx1);font-family:'Inter',sans-serif;font-size:13px;
+  padding:10px 14px;outline:none;
+  transition:border-color .15s, box-shadow .15s;
+}
+.field input:focus{
+  border-color:var(--cyan);
+  box-shadow:0 0 0 3px rgba(0,212,255,.1);
+}
+.field input::placeholder{color:var(--tx3)}
+
+/* ── Button ── */
+.btn-login{
+  width:100%;padding:11px;
+  border-radius:8px;border:none;
+  background:var(--cyan);color:#0c0f1d;
+  font-family:'Inter',sans-serif;
+  font-size:13px;font-weight:800;
+  cursor:pointer;letter-spacing:.3px;
+  transition:opacity .18s, transform .1s;
+  margin-top:6px;
+}
+.btn-login:hover{opacity:.88}
+.btn-login:active{transform:scale(.98)}
+.btn-login:disabled{opacity:.5;cursor:not-allowed}
+
+/* ── Error ── */
+.err-box{
+  display:none;margin-top:12px;
+  padding:9px 12px;border-radius:7px;
+  background:rgba(255,71,87,.08);
+  border:1px solid rgba(255,71,87,.25);
+  color:var(--red);font-size:12px;
+}
+.err-box.show{display:block}
+
+/* ── Footer ── */
+.footer{
+  text-align:center;margin-top:20px;
+  font-size:10.5px;color:var(--tx3);
+}
+.footer a{
+  color:var(--tx2);text-decoration:none;
+  transition:color .15s;
+}
+.footer a:hover{color:var(--cyan)}
+
+/* ── Spinner inside button ── */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-ico{
+  display:inline-block;width:14px;height:14px;
+  border:2px solid rgba(12,15,29,.3);
+  border-top-color:#0c0f1d;
+  border-radius:50%;
+  animation:spin .6s linear infinite;
+  vertical-align:middle;margin-right:6px;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">
+    <div class="logo-main">QR <span class="hi">IMPORT/EXPORT</span></div>
+    <div class="logo-sub">Hệ thống quản lý cấu kiện</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Đăng nhập</div>
+    <div class="card-sub">Nhập thông tin tài khoản để tiếp tục</div>
+
+    <div class="field">
+      <label>Tên đăng nhập</label>
+      <input id="fUser" type="text" placeholder="admin"
+             autocomplete="username" autofocus/>
+    </div>
+    <div class="field">
+      <label>Mật khẩu</label>
+      <input id="fPass" type="password" placeholder="••••••••"
+             autocomplete="current-password"/>
+    </div>
+
+    <button class="btn-login" id="btnLogin" onclick="doLogin()">
+      Đăng nhập
+    </button>
+
+    <div class="err-box" id="errBox"></div>
+  </div>
+
+  <div class="footer">
+    QR ERP &nbsp;·&nbsp; <a href="/api/status">API Status</a>
+  </div>
+</div>
+
+<script>
+const AUTH_KEY = 'qr_auth_token';
+
+function setToken(t) {
+  sessionStorage.setItem(AUTH_KEY, t);
+  localStorage.setItem(AUTH_KEY, t);
+}
+
+function getToken() {
+  return sessionStorage.getItem(AUTH_KEY) || localStorage.getItem(AUTH_KEY) || '';
+}
+
+// Đích quay về sau khi đăng nhập: ?next=/track?id=... (nếu có và hợp lệ),
+// mặc định /dashboard. Chỉ chấp nhận đường dẫn nội bộ để tránh open-redirect.
+function getNext() {
+  const n = new URLSearchParams(location.search).get('next');
+  if (n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\')) return n;
+  return '/dashboard';
+}
+
+// Nếu đã có token hợp lệ → vào thẳng dashboard
+(async function autoRedirect() {
+  const t = getToken();
+  if (!t) return;
+  try {
+    const r = await fetch('/api/auth/verify', {
+      headers: { 'X-Auth-Token': t }
+    });
+    if (r.ok) {
+      window.location.href = getNext();
+    }
+  } catch (e) {}
+})();
+
+async function doLogin() {
+  const user = document.getElementById('fUser').value.trim();
+  const pass = document.getElementById('fPass').value;
+  const btn  = document.getElementById('btnLogin');
+  const err  = document.getElementById('errBox');
+
+  err.classList.remove('show');
+
+  if (!user || !pass) {
+    showErr('Vui lòng nhập tên đăng nhập và mật khẩu.');
+    return;
+  }
+
+  // Loading state
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin-ico"></span>Đang xử lý...';
+
+  try {
+    const r = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass })
+    });
+
+    const data = await r.json();
+    if (r.ok && data.token) {
+      setToken(data.token);
+      // C2: tài khoản mặc định → BẮT BUỘC đổi mật khẩu lần đầu
+      if (data.must_change_password) {
+        await forceChangePassword(data.token, pass);
+        return;
+      }
+      window.location.href = getNext();
+    } else {
+      showErr(data.detail || 'Sai tên đăng nhập hoặc mật khẩu.');
+    }
+  } catch (e) {
+    showErr('Lỗi kết nối: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Đăng nhập';
+  }
+}
+
+// Buộc đổi mật khẩu mặc định (admin/admin123) ngay lần đăng nhập đầu
+async function forceChangePassword(token, oldPass){
+  const np = prompt('⚠ Đây là mật khẩu mặc định — vì an toàn bạn PHẢI đổi mật khẩu mới (ít nhất 6 ký tự):');
+  if (np === null) { showErr('Bạn cần đổi mật khẩu để tiếp tục.'); return; }
+  if (!np || np.length < 6) { showErr('Mật khẩu mới phải có ít nhất 6 ký tự.'); return; }
+  try {
+    const r = await fetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Auth-Token': token },
+      body: JSON.stringify({ old_password: oldPass, new_password: np })
+    });
+    if (r.ok) { window.location.href = getNext(); }
+    else { const d = await r.json().catch(()=>({})); showErr(d.detail || 'Đổi mật khẩu thất bại.'); }
+  } catch (e) { showErr('Lỗi kết nối: ' + e.message); }
+}
+
+function showErr(msg) {
+  const err = document.getElementById('errBox');
+  err.textContent = msg;
+  err.classList.add('show');
+}
+
+// Enter key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+</script>
+</body>
+</html>

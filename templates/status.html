@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="theme-color" content="#0c0f1d"/>
+<title>{{ item.ITEM or item.item }} — QR ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0c0f1d;color:#e2e8f0;font-family:'Inter',sans-serif;min-height:100vh;padding:16px}
+.wrap{max-width:580px;margin:0 auto}
+
+/* back */
+.back{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;
+  border-radius:5px;border:1px solid #1c2440;background:transparent;
+  color:#7a85a3;font-size:11px;font-weight:600;text-decoration:none;
+  margin-bottom:14px;transition:all .15s}
+.back:hover{border-color:#00d4ff;color:#00d4ff}
+
+/* cards */
+.card{background:#13172a;border:1px solid #1c2440;border-radius:10px;
+  padding:20px;margin-bottom:12px}
+
+/* hero */
+.hero{text-align:center;padding:14px 0 10px}
+.hero-proj{font-size:11px;color:#7a85a3;letter-spacing:.5px;margin-bottom:4px}
+.hero-item{font-size:28px;font-weight:800;color:#00d4ff;letter-spacing:-1px;line-height:1.1}
+.hero-st{margin-top:10px}
+.badge{display:inline-flex;align-items:center;gap:4px;
+  padding:4px 14px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.5px}
+.badge::before{content:'●';font-size:7px}
+.bi{background:rgba(0,230,118,.12);color:#00e676;border:1px solid rgba(0,230,118,.25)}
+.be{background:rgba(0,212,255,.12);color:#00d4ff;border:1px solid rgba(0,212,255,.25)}
+.bp{background:rgba(245,197,66,.12);color:#f5c542;border:1px solid rgba(245,197,66,.25)}
+.bb{background:rgba(245,197,66,.12);color:#f5c542;border:1px solid rgba(245,197,66,.25)}
+.bpk{background:rgba(168,85,247,.12);color:#a855f7;border:1px solid rgba(168,85,247,.25)}
+
+/* detail rows */
+.sec-title{font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;
+  color:#454f6b;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;
+  padding:7px 0;border-bottom:1px solid #1c2440}
+.row:last-child{border-bottom:none}
+.rk{font-size:10px;font-weight:600;color:#7a85a3;text-transform:uppercase;letter-spacing:.4px}
+.rv{font-size:13px;color:#e2e8f0;text-align:right;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.rv.date{font-family:'JetBrains Mono',monospace;font-size:12px}
+.rv.empty{color:#454f6b}
+
+/* stage steps */
+.steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:4px}
+.step{text-align:center;padding:14px 8px;border-radius:10px;
+  border:1px solid #1c2440;background:#0c0f1d;transition:all .2s}
+.step.done{background:rgba(0,212,255,.08);border-color:rgba(0,212,255,.3)}
+.step.active{background:rgba(245,197,66,.06);border-color:#f5c542;
+  box-shadow:0 0 0 2px rgba(245,197,66,.15)}
+.step-ico{font-size:22px;margin-bottom:5px}
+.step-name{font-size:11px;font-weight:700;color:#7a85a3;margin-bottom:3px}
+.step-name.done{color:#00d4ff}
+.step-name.active{color:#f5c542}
+.step-date{font-size:10px;color:#454f6b;font-family:monospace}
+.step-date.done{color:#00d4ff}
+
+/* actions */
+.act-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.act-grid.single{grid-template-columns:1fr}
+.act-btn{padding:12px;border-radius:7px;border:none;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:700;
+  cursor:pointer;transition:all .18s;display:flex;align-items:center;
+  justify-content:center;gap:7px}
+.act-btn:hover{opacity:.85;transform:translateY(-1px)}
+.act-btn:active{transform:translateY(0)}
+.ai{background:#00e676;color:#0c0f1d}
+.ae{background:#00d4ff;color:#0c0f1d}
+.act-btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+
+/* confirm overlay */
+#confirm-overlay{
+  display:none;position:fixed;inset:0;background:rgba(10,14,29,.85);
+  z-index:99;align-items:center;justify-content:center;padding:20px}
+#confirm-overlay.show{display:flex}
+.confirm-box{background:#13172a;border:1px solid #1c2440;border-radius:12px;
+  padding:28px;max-width:380px;width:100%;text-align:center}
+.confirm-ico{font-size:36px;margin-bottom:12px}
+.confirm-title{font-size:16px;font-weight:700;margin-bottom:6px}
+.confirm-sub{font-size:12px;color:#7a85a3;margin-bottom:20px;line-height:1.5}
+.confirm-btns{display:flex;gap:8px}
+.c-yes{flex:1;padding:10px;border-radius:6px;border:none;background:#00d4ff;
+  color:#0c0f1d;font-weight:700;font-size:13px;cursor:pointer}
+.c-no{flex:1;padding:10px;border-radius:6px;border:1px solid #1c2440;
+  background:transparent;color:#7a85a3;font-weight:600;font-size:13px;cursor:pointer}
+
+/* timestamp */
+.ts{font-size:10px;color:#454f6b;text-align:center;margin-top:6px}
+
+/* done state */
+.done-msg{display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:14px;border-radius:7px;background:rgba(0,230,118,.10);
+  border:1px solid rgba(0,230,118,.25);color:#00e676;font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/dashboard">← Dashboard</a>
+
+  <!-- Hero card -->
+  <div class="card">
+    <div class="hero">
+      <div class="hero-proj">{{ item.PROJECT or item.project }}</div>
+      <div class="hero-item">{{ item.ITEM or item.item }}</div>
+      <div class="hero-st">
+        {% set st = item.STATUS or item.status %}
+        {% if st == 'HANDOVER' %}<span class="badge bi" style="background:rgba(0,230,118,.12);color:#00e676;border:1px solid rgba(0,230,118,.25)">HANDOVER</span>
+        {% elif st == 'IMPORT' %}<span class="badge bi">IMPORT</span>
+        {% elif st == 'BLASTING' %}<span class="badge bb">BLASTING</span>
+        {% elif st == 'EXPORT' %}<span class="badge be">EXPORT</span>
+        {% elif st == 'PACKING' %}<span class="badge bpk">PACKING</span>
+        {% else %}<span class="badge bp">PENDING</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail card -->
+  <div class="card">
+    <div class="sec-title">Thông tin chi tiết</div>
+    {% set skip = ['STATUS','status','__qr_id__','__src__'] %}
+    {% for k, v in item.items() %}
+      {% if not k.startswith('_') and k not in skip %}
+      <div class="row">
+        <span class="rk">{{ k }}</span>
+        <span class="rv {% if not v %}empty{% elif k in ['IMPORT','EXPORT','import_date','export_date','blasting_date'] %}date{% endif %}">
+          {{ v if v else '—' }}
+        </span>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <!-- Tiến độ mạ -->
+  <div class="card">
+    <div class="sec-title">Tiến độ mạ</div>
+    {% set imp = item.IMPORT or item.import_date or '' %}
+    {% set bla = item.blasting_date or '' %}
+    {% set exp = item.EXPORT or item.export_date or '' %}
+    <div class="steps">
+      <div class="step {{ 'done' if imp else 'active' }}">
+        <div class="step-ico">📥</div>
+        <div class="step-name {{ 'done' if imp else 'active' }}">Nhận</div>
+        <div class="step-date {{ 'done' if imp else '' }}">{{ imp or '—' }}</div>
+      </div>
+      <div class="step {{ 'done' if bla else ('active' if imp and not bla else '') }}">
+        <div class="step-ico">🌪️</div>
+        <div class="step-name {{ 'done' if bla else ('active' if imp and not bla else '') }}">Blasting</div>
+        <div class="step-date {{ 'done' if bla else '' }}">{{ bla or '—' }}</div>
+      </div>
+      <div class="step {{ 'done' if exp else ('active' if bla and not exp else '') }}">
+        <div class="step-ico">📤</div>
+        <div class="step-name {{ 'done' if exp else ('active' if bla and not exp else '') }}">Galvanized</div>
+        <div class="step-date {{ 'done' if exp else '' }}">{{ exp or '—' }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action card -->
+  <div class="card">
+    <div class="sec-title">Cập nhật trạng thái</div>
+    {% set st = item.STATUS or item.status %}
+    {% set bla_val = item.blasting or '' %}
+    {% if authed %}
+      {% if st == 'HANDOVER' %}
+      <div class="done-msg" style="background:rgba(0,230,118,.10);border-color:rgba(0,230,118,.25);color:#00e676">✅ Cấu kiện đã được bàn giao (delivered)</div>
+      {% elif st == 'PENDING' or not imp %}
+      <div class="act-grid single">
+        <button class="act-btn ai" onclick="confirm_action('IMPORT','📥 Xác nhận NHẬP MẠ')">
+          📥 Nhập Mạ
+        </button>
+      </div>
+      {% elif st == 'IMPORT' %}
+        {% if bla_val == 'N/A' %}
+        <div class="act-grid">
+          <button class="act-btn" style="background:#f5c542;color:#0c0f1d;font-weight:700" onclick="confirm_action('BLASTING','🌪️ Xác nhận BLASTING')">
+            🌪️ Blasting
+          </button>
+          <button class="act-btn ae" onclick="confirm_action('EXPORT','📤 Xác nhận XUẤT MẠ')">
+            📤 Xuất Mạ
+          </button>
+        </div>
+        {% else %}
+        <div class="act-grid single">
+          <button class="act-btn" style="background:#f5c542;color:#0c0f1d;font-weight:700" onclick="confirm_action('BLASTING','🌪️ Xác nhận BLASTING')">
+            🌪️ Phun cát (Blasting)
+          </button>
+        </div>
+        {% endif %}
+      {% elif st == 'BLASTING' %}
+      <div class="act-grid single">
+        <button class="act-btn ae" onclick="confirm_action('EXPORT','📤 Xác nhận XUẤT MẠ')">
+          📤 Xuất Mạ (Galvanized)
+        </button>
+      </div>
+      {% elif st == 'EXPORT' %}
+      <div class="act-grid single" style="margin-bottom:8px">
+        <button class="act-btn" style="background:#a855f7;color:#fff;font-weight:700" onclick="confirm_action('PACKING','📦 Xác nhận ĐỐNG GÓI')">
+          📦 Đóng gói (Packing)
+        </button>
+      </div>
+      <div class="done-msg">✅ Đã hoàn tất xuất mạ — chờ đóng gói / bàn giao</div>
+      {% elif st == 'PACKING' %}
+      <div class="done-msg" style="background:rgba(168,85,247,.10);border-color:rgba(168,85,247,.25);color:#a855f7">✅ Đã hoàn tất — cấu kiện đã Đóng gói</div>
+      {% else %}
+      <div class="done-msg">✅ Đã hoàn tất — cấu kiện đã xuất xưởng</div>
+      {% endif %}
+    {% else %}
+    <div style="text-align:center;padding:8px 0">
+      <div style="font-size:12px;color:#7a85a3;margin-bottom:12px">Bạn cần đăng nhập để cập nhật trạng thái.</div>
+      <a href="{{ login_url }}" class="act-btn ae" style="text-decoration:none;display:inline-flex">🔑 Đăng nhập</a>
+    </div>
+    {% endif %}
+    <div class="ts" id="ts">
+      {% set imp = item.IMPORT or item.import_date %}
+      {% set bla = item.blasting_date %}
+      {% set exp = item.EXPORT or item.export_date %}
+      {% if exp %}Xuất: {{ exp }}{% elif bla %}Blasting: {{ bla }}{% elif imp %}Nhập: {{ imp }}{% else %}Chưa có thao tác{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Confirm overlay -->
+<div id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-ico" id="c-ico">📥</div>
+    <div class="confirm-title" id="c-title">Xác nhận</div>
+    <div class="confirm-sub">
+      Cấu kiện <strong>{{ item.ITEM or item.item }}</strong><br/>
+      Dự án: <strong>{{ item.PROJECT or item.project }}</strong>
+    </div>
+    <div class="confirm-btns">
+      <form method="post" action="/update-status" style="flex:1">
+        <input type="hidden" name="object_id" value="{{ object_id }}"/>
+        <input type="hidden" name="status_column" id="hidden-col" value=""/>
+        <button type="submit" class="c-yes">✓ Xác nhận</button>
+      </form>
+      <button class="c-no" onclick="close_confirm()">✕ Huỷ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function confirm_action(col, title) {
+  document.getElementById('hidden-col').value = col;
+  document.getElementById('c-title').textContent = title;
+  
+  let ico = '📥';
+  if (col === 'IMPORT') ico = '📥';
+  else if (col === 'BLASTING') ico = '🌪️';
+  else if (col === 'EXPORT') ico = '📤';
+  else if (col === 'PACKING') ico = '📦';
+  
+  document.getElementById('c-ico').textContent = ico;
+  document.getElementById('confirm-overlay').classList.add('show');
+}
+function close_confirm() {
+  document.getElementById('confirm-overlay').classList.remove('show');
+}
+document.getElementById('confirm-overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) close_confirm();
+});
+
+// Register SW
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/static/sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

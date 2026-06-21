@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Quản lý Dự án — QR ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0f1d; --s1:#111827; --s2:#13172a; --s3:#0d1120;
+  --b1:#1c2440; --b2:#243352;
+  --cyan:#00d4ff; --green:#00e676; --yellow:#f5c542;
+  --orange:#ff6b35; --red:#ff4757; --purple:#a855f7;
+  --tx1:#e2e8f0; --tx2:#7a85a3; --tx3:#454f6b;
+}
+html,body{min-height:100%;background:var(--bg);color:var(--tx1);font-family:'Inter',sans-serif;font-size:13px}
+
+/* topbar */
+#top{position:sticky;top:0;z-index:100;height:44px;background:var(--s1);border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;padding:0 16px;gap:12px}
+.logo{font-size:14px;font-weight:800;letter-spacing:.5px}
+.logo em{color:var(--cyan);font-style:normal}
+.pipe{color:var(--b2);margin:0 2px}
+.page-title{font-size:11px;color:var(--tx2)}
+.tb-r{margin-left:auto;display:flex;gap:7px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:5px;
+  border:1px solid var(--b2);background:transparent;color:var(--tx2);font-family:'Inter',sans-serif;
+  font-size:11px;font-weight:600;cursor:pointer;transition:all .18s;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--b2);color:var(--tx1)}
+.btn.primary{background:var(--cyan);color:#0c0f1d;border-color:var(--cyan)}
+.btn.primary:hover{opacity:.88}
+.btn.green{background:rgba(0,230,118,.1);color:var(--green);border-color:rgba(0,230,118,.25)}
+.btn.green:hover{background:rgba(0,230,118,.2)}
+.btn.red{background:rgba(255,71,87,.1);color:var(--red);border-color:rgba(255,71,87,.25)}
+.btn.red:hover{background:rgba(255,71,87,.2)}
+
+/* main */
+main{padding:24px 20px;max-width:1400px;margin:0 auto}
+h1{font-size:20px;font-weight:800;margin-bottom:4px}
+.sub{font-size:12px;color:var(--tx2);margin-bottom:24px}
+
+/* upload zone */
+#upload-zone{
+  border:2px dashed var(--b2);border-radius:12px;
+  background:var(--s2);padding:40px 20px;text-align:center;
+  cursor:pointer;transition:all .2s;margin-bottom:24px;
+  position:relative;
+}
+#upload-zone.drag{border-color:var(--cyan);background:rgba(0,212,255,.05)}
+#upload-zone.uploading{pointer-events:none;opacity:.7}
+.uz-ico{font-size:40px;margin-bottom:12px}
+.uz-title{font-size:15px;font-weight:700;margin-bottom:6px}
+.uz-sub{font-size:12px;color:var(--tx2);margin-bottom:16px}
+#fileInput{display:none}
+.uz-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 20px;
+  border-radius:6px;background:var(--cyan);color:#0c0f1d;
+  font-weight:700;font-size:13px;cursor:pointer;border:none;transition:opacity .15s}
+.uz-btn:hover{opacity:.88}
+
+/* upload progress */
+#uploadProgress{display:none;margin-top:14px}
+.progress-bar-wrap{background:var(--b1);border-radius:4px;height:6px;overflow:hidden;margin-bottom:8px}
+.progress-bar{height:100%;background:var(--cyan);border-radius:4px;transition:width .3s;width:0%}
+.progress-txt{font-size:11px;color:var(--tx2)}
+
+/* name input row */
+.name-row{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px}
+.name-input{background:var(--s1);border:1px solid var(--b2);border-radius:6px;
+  color:var(--tx1);font-family:'Inter',sans-serif;font-size:12px;
+  padding:7px 12px;width:220px;outline:none;transition:border .15s}
+.name-input:focus{border-color:var(--cyan)}
+.name-lbl{font-size:11px;color:var(--tx2);white-space:nowrap}
+
+/* projects grid */
+.section-title{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--tx2);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-title::before{content:'▌';color:var(--cyan);font-size:9px}
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:32px}
+.proj-card{background:var(--s2);border:1px solid var(--b1);border-radius:10px;
+  padding:18px;position:relative;overflow:hidden;transition:border .15s}
+.proj-card:hover{border-color:var(--b2)}
+.proj-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--cyan)}
+.pc-name{font-size:16px;font-weight:800;color:var(--cyan);margin-bottom:12px;
+  display:flex;align-items:center;justify-content:space-between}
+.pc-name .pc-tag{font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;
+  padding:2px 7px;border-radius:3px;background:rgba(0,212,255,.12);color:var(--cyan);border:1px solid rgba(0,212,255,.2)}
+.pc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.pc-stat{text-align:center;padding:8px 4px;background:var(--s3);border-radius:6px}
+.pc-stat .v{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;line-height:1}
+.pc-stat .l{font-size:8px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--tx3);margin-top:3px}
+.pc-stat.imp .v{color:var(--green)}
+.pc-stat.exp .v{color:var(--cyan)}
+.pc-stat.pen .v{color:var(--yellow)}
+/* progress bar */
+.pc-prog{margin-bottom:12px}
+.pc-prog-lbl{display:flex;justify-content:space-between;font-size:10px;color:var(--tx2);margin-bottom:5px}
+.pc-prog-bar{background:var(--b1);border-radius:3px;height:5px;overflow:hidden}
+.pc-prog-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .5s}
+.pc-meta{font-size:10px;color:var(--tx3);margin-bottom:12px;display:flex;gap:12px}
+.pc-actions{display:flex;gap:6px}
+
+/* empty state */
+.empty{text-align:center;padding:60px 20px;color:var(--tx3)}
+.empty .ico{font-size:48px;margin-bottom:14px;opacity:.5}
+.empty p{font-size:13px;line-height:1.7}
+
+/* toast */
+#toast{position:fixed;bottom:18px;right:18px;z-index:999;padding:10px 16px;border-radius:8px;
+  font-size:12px;transform:translateY(50px);opacity:0;transition:all .3s;pointer-events:none;max-width:320px}
+#toast.ok{background:#0d2a1a;border:1px solid var(--green);color:var(--green)}
+#toast.err{background:#2a0d0d;border:1px solid var(--red);color:var(--red)}
+#toast.on{transform:translateY(0);opacity:1}
+
+/* overlay confirm */
+#del-overlay{display:none;position:fixed;inset:0;background:rgba(10,14,29,.88);
+  z-index:99;align-items:center;justify-content:center;padding:20px}
+#del-overlay.show{display:flex}
+.del-box{background:var(--s2);border:1px solid var(--b1);border-radius:12px;
+  padding:30px;max-width:360px;width:100%;text-align:center}
+.del-ico{font-size:36px;margin-bottom:12px}
+.del-title{font-size:16px;font-weight:700;margin-bottom:8px}
+.del-sub{font-size:12px;color:var(--tx2);margin-bottom:20px;line-height:1.5}
+.del-btns{display:flex;gap:8px}
+.del-yes{flex:1;padding:10px;border-radius:6px;border:none;
+  background:var(--red);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+.del-no{flex:1;padding:10px;border-radius:6px;border:1px solid var(--b1);
+  background:transparent;color:var(--tx2);font-weight:600;font-size:13px;cursor:pointer}
+
+@media(max-width:640px){.proj-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<!-- TOPBAR -->
+<div id="top">
+  <div class="logo">QR <em>ERP</em></div>
+  <span class="pipe">│</span>
+  <div class="page-title">Quản lý Dự án</div>
+  <div class="tb-r">
+    <a href="/dashboard" class="btn">← Dashboard</a>
+  </div>
+</div>
+
+<main>
+  <h1>📁 Dự án</h1>
+  <p class="sub">Quản lý file Excel theo dự án. Mỗi file = 1 dự án. Hệ thống tự đồng bộ dữ liệu sau khi upload.</p>
+
+  <!-- UPLOAD ZONE -->
+  <div id="upload-zone" onclick="document.getElementById('fileInput').click()"
+       ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+    <input type="file" id="fileInput" accept=".xlsx" multiple onchange="handleFiles(this.files)"/>
+    <div class="uz-ico">📂</div>
+    <div class="uz-title">Kéo thả file Excel vào đây</div>
+    <div class="uz-sub">hoặc nhấn để chọn file · Hỗ trợ .xlsx · Nhiều file cùng lúc</div>
+    <label class="uz-btn" onclick="event.stopPropagation();document.getElementById('fileInput').click()">
+      📤 Chọn file Excel
+    </label>
+    <div class="name-row" onclick="event.stopPropagation()">
+      <span class="name-lbl">Tên dự án (tuỳ chọn):</span>
+      <input class="name-input" id="projName" placeholder="Tự động lấy từ tên file"/>
+    </div>
+    <div id="uploadProgress">
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progBar"></div></div>
+      <div class="progress-txt" id="progTxt">Đang upload...</div>
+    </div>
+  </div>
+
+  <!-- PROJECT GRID -->
+  <div class="section-title">Danh sách dự án (<span id="projCount">{{ projects|length }}</span>)</div>
+
+  {% if projects %}
+  <div class="proj-grid" id="projGrid">
+    {% for p in projects %}
+    <div class="proj-card" id="card-{{ p.name }}">
+      <div class="pc-name">
+        {{ p.name }}
+        <span class="pc-tag">{{ p.weight }}{{ p.weight_unit }}</span>
+      </div>
+      <div class="pc-stats">
+        <div class="pc-stat imp">
+          <div class="v">{{ p.total }}</div><div class="l">Tổng</div>
+        </div>
+        <div class="pc-stat exp">
+          <div class="v">{{ p.exported }}</div><div class="l">Xuất</div>
+        </div>
+        <div class="pc-stat pen">
+          <div class="v">{{ p.pending }}</div><div class="l">Chờ</div>
+        </div>
+      </div>
+      <div class="pc-prog">
+        <div class="pc-prog-lbl">
+          <span>Tiến độ xuất kho</span>
+          <span>{{ p.progress }}%</span>
+        </div>
+        <div class="pc-prog-bar">
+          <div class="pc-prog-fill" style="width:{{ p.progress }}%"></div>
+        </div>
+      </div>
+      <div class="pc-meta">
+        <span>📅 {{ p.modified }}</span>
+        <span>💾 {{ p.size_kb }} KB</span>
+      </div>
+      <div class="pc-actions">
+        <a href="/dashboard?project={{ p.name }}" class="btn primary" style="flex:1;justify-content:center">
+          📊 Xem Dashboard
+        </a>
+        <a href="/api/projects/{{ p.name }}/download" class="btn green">⬇</a>
+        <button class="btn red" onclick="confirmDelete('{{ p.name }}')">🗑</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty" id="emptyState">
+    <div class="ico">📭</div>
+    <p>Chưa có dự án nào.<br/>Upload file Excel để bắt đầu.</p>
+  </div>
+  {% endif %}
+</main>
+
+<!-- DELETE CONFIRM -->
+<div id="del-overlay">
+  <div class="del-box">
+    <div class="del-ico">🗑️</div>
+    <div class="del-title">Xoá dự án?</div>
+    <div class="del-sub">File Excel sẽ được chuyển vào <strong>deleted_backup/</strong>.<br/>Dữ liệu trong DB sẽ bị xoá.</div>
+    <div class="del-btns">
+      <button class="del-yes" id="delConfirmBtn">Xoá</button>
+      <button class="del-no" onclick="closeDelete()">Huỷ</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let pendingDelete = '';
+
+// ── DRAG & DROP ───────────────────────────────────────────────
+function dragOver(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.add('drag');
+}
+function dragLeave(e) {
+  document.getElementById('upload-zone').classList.remove('drag');
+}
+function dropFile(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  const files = e.dataTransfer.files;
+  if (files.length) handleFiles(files);
+}
+
+// ── UPLOAD ────────────────────────────────────────────────────
+async function handleFiles(files) {
+  const zone = document.getElementById('upload-zone');
+  const prog = document.getElementById('uploadProgress');
+  const bar  = document.getElementById('progBar');
+  const txt  = document.getElementById('progTxt');
+
+  zone.classList.add('uploading');
+  prog.style.display = 'block';
+
+  let uploaded = 0;
+  for (const file of files) {
+    txt.textContent = `Đang xử lý: ${file.name}...`;
+    bar.style.width = ((uploaded / files.length) * 80) + '%';
+
+    const fd = new FormData();
+    fd.append('file', file);
+    const name = document.getElementById('projName').value.trim();
+    fd.append('project_name', name);
+
+    try {
+      const res  = await fetch('/api/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+
+      if (res.ok) {
+        toast(`✓ ${data.project}: ${data.rows || 0} dòng`, 'ok');
+        addProjectCard(data);
+      } else {
+        toast(`✗ ${file.name}: ${data.detail || 'Lỗi'}`, 'err');
+      }
+    } catch (e) {
+      toast(`✗ ${file.name}: ${e.message}`, 'err');
+    }
+    uploaded++;
+  }
+
+  bar.style.width = '100%';
+  txt.textContent = `Hoàn thành ${uploaded} file.`;
+  setTimeout(() => {
+    prog.style.display = 'none';
+    bar.style.width = '0%';
+    zone.classList.remove('uploading');
+    document.getElementById('projName').value = '';
+    document.getElementById('fileInput').value = '';
+  }, 1500);
+}
+
+// ── ADD CARD DYNAMICALLY ──────────────────────────────────────
+function addProjectCard(data) {
+  const grid = document.getElementById('projGrid');
+  const empty = document.getElementById('emptyState');
+  if (empty) empty.style.display = 'none';
+
+  if (!grid) {
+    // Tạo grid nếu chưa có
+    const g = document.createElement('div');
+    g.className = 'proj-grid'; g.id = 'projGrid';
+    document.querySelector('main').appendChild(g);
+  }
+
+  // Xoá card cũ nếu đã tồn tại
+  const existing = document.getElementById(`card-${data.project}`);
+  if (existing) existing.remove();
+
+  const card = document.createElement('div');
+  card.className = 'proj-card';
+  card.id = `card-${data.project}`;
+  card.innerHTML = `
+    <div class="pc-name">${data.project} <span class="pc-tag">mới</span></div>
+    <div class="pc-stats">
+      <div class="pc-stat imp"><div class="v">${data.rows || 0}</div><div class="l">Tổng</div></div>
+      <div class="pc-stat exp"><div class="v">—</div><div class="l">Xuất</div></div>
+      <div class="pc-stat pen"><div class="v">—</div><div class="l">Chờ</div></div>
+    </div>
+    <div class="pc-meta"><span>📅 Vừa upload</span></div>
+    <div class="pc-actions">
+      <a href="/dashboard?project=${data.project}" class="btn primary" style="flex:1;justify-content:center">📊 Xem Dashboard</a>
+      <a href="/api/projects/${data.project}/download" class="btn green">⬇</a>
+      <button class="btn red" onclick="confirmDelete('${data.project}')">🗑</button>
+    </div>`;
+
+  document.getElementById('projGrid').prepend(card);
+
+  // Cập nhật counter
+  const cnt = document.getElementById('projCount');
+  if (cnt) cnt.textContent = document.querySelectorAll('.proj-card').length;
+}
+
+// ── DELETE ────────────────────────────────────────────────────
+function confirmDelete(name) {
+  pendingDelete = name;
+  document.getElementById('del-overlay').classList.add('show');
+  document.getElementById('delConfirmBtn').onclick = () => doDelete(name);
+}
+function closeDelete() {
+  pendingDelete = '';
+  document.getElementById('del-overlay').classList.remove('show');
+}
+async function doDelete(name) {
+  closeDelete();
+  try {
+    const res = await fetch(`/api/projects/${name}`, { method: 'DELETE' });
+    if (res.ok) {
+      const card = document.getElementById(`card-${name}`);
+      if (card) {
+        card.style.transition = 'opacity .3s,transform .3s';
+        card.style.opacity = '0'; card.style.transform = 'scale(.9)';
+        setTimeout(() => card.remove(), 300);
+      }
+      toast(`✓ Đã xoá dự án: ${name}`, 'ok');
+      const cnt = document.getElementById('projCount');
+      if (cnt) cnt.textContent = Math.max(0, parseInt(cnt.textContent) - 1);
+    } else {
+      const d = await res.json();
+      toast(`✗ Lỗi: ${d.detail}`, 'err');
+    }
+  } catch (e) {
+    toast(`✗ ${e.message}`, 'err');
+  }
+}
+
+// ── TOAST ─────────────────────────────────────────────────────
+let _tt = null;
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `${type} on`;
+  clearTimeout(_tt);
+  _tt = setTimeout(() => t.classList.remove('on'), 4000);
+}
+
+// ── KEYBOARD ──────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeDelete();
+});
+</script>
+</body>
+</html>

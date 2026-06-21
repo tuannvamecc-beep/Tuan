@@ -1,0 +1,3377 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>QR IMPORT/EXPORT DASHBOARD</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0e1a;
+  --nav:#0d1b2e;
+  --fb:#111827;
+  --card:#111827;
+  --card2:#0e1626;
+  --border:#1e3a5f;
+  --border2:#2a4a70;
+  --cyan:#00d4ff;
+  --green:#00ff88;
+  --yellow:#ffd700;
+  --orange:#ff6b35;
+  --purple:#a855f7;
+  --red:#ff4757;
+  --blue:#3b82f6;
+  --tx1:#e2e8f0;
+  --tx2:#94a3b8;
+  --tx3:#5b6b86;
+  --bright:#fff;
+}
+html,body{height:100%;background:var(--bg);color:var(--tx1);font-family:'Inter',sans-serif;font-size:13px;overflow-x:hidden}
+
+/* ══ APP SHELL (v2.4 — sidebar layout) ══ */
+#app-shell{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+#app-body{display:flex;flex:1;overflow:hidden}
+
+/* ══ SIDEBAR ══ */
+#sidebar{
+  width:260px;flex-shrink:0;
+  background:var(--nav);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  padding:10px 10px 16px;gap:5px;
+  overflow-y:auto;z-index:100;
+}
+.sb-section-label{
+  font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;
+  color:var(--tx3);padding:12px 12px 6px;
+}
+.sb-item{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;border-radius:8px;
+  border:none;background:transparent;
+  color:var(--tx2);font-size:15px;font-weight:600;
+  cursor:pointer;transition:all .15s;width:100%;text-align:left;
+  border-left:3px solid transparent;
+  font-family:'Inter',sans-serif;
+}
+.sb-item:hover{background:rgba(255,255,255,.05);color:var(--tx1)}
+.sb-item.active{
+  background:rgba(0,212,255,.1);
+  color:var(--cyan);
+  border-left-color:var(--cyan);
+}
+.sb-item.active.prod{background:rgba(0,255,136,.1);color:var(--green);border-left-color:var(--green)}
+.sb-item.active.qc{background:rgba(255,215,0,.1);color:var(--yellow);border-left-color:var(--yellow)}
+.sb-item.active.galv{background:rgba(148,163,184,.12);color:#94A3B8;border-left-color:#94A3B8}
+.sb-item.active.paint{background:rgba(255,140,0,.1);color:#FF9F1C;border-left-color:#FF9F1C}
+.sb-item.active.handover{background:rgba(168,85,247,.1);color:var(--purple);border-left-color:var(--purple)}
+.sb-icon{font-size:22px;flex-shrink:0;width:26px;text-align:center}
+.sb-divider{height:1px;background:var(--border);margin:8px 4px}
+
+/* ══ MAIN SCROLL AREA ══ */
+#main-scroll{flex:1;overflow-y:auto;overflow-x:hidden}
+
+/* ══ QC STATUS BADGES ══ */
+.qc-pass{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;
+  background:rgba(0,255,136,.15);color:var(--green);border:1px solid rgba(0,255,136,.3)}
+.qc-fail{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;
+  background:rgba(255,71,87,.15);color:var(--red);border:1px solid rgba(255,71,87,.3)}
+.qc-pending{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;
+  background:rgba(255,215,0,.1);color:var(--yellow);border:1px solid rgba(255,215,0,.25)}
+
+/* ══ PROGRESS BAR (SX module) ══ */
+.prog-wrap{display:flex;align-items:center;gap:7px;min-width:90px}
+.prog-bar{height:6px;border-radius:3px;background:var(--border);flex:1;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;background:var(--green);transition:width .3s}
+.prog-fill.warn{background:var(--yellow)}
+.prog-fill.late{background:var(--red)}
+.prog-pct{font-size:11px;font-weight:700;color:var(--tx2);font-family:'JetBrains Mono',monospace;white-space:nowrap;min-width:32px}
+
+/* ══ QC INLINE FORM ══ */
+#qc-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:900;align-items:center;justify-content:center}
+#qc-modal.show{display:flex}
+.qc-box{background:var(--card);border:1px solid var(--border2);border-radius:14px;padding:24px;width:440px;max-width:94vw}
+.qc-box h3{font-size:15px;font-weight:700;color:var(--yellow);margin-bottom:16px}
+.qc-row{display:flex;gap:8px;margin-bottom:12px}
+.qc-row label{font-size:11px;color:var(--tx2);margin-bottom:4px;display:block}
+.qc-btn-grp{display:flex;gap:8px}
+.qc-btn-grp button{flex:1;padding:9px;border-radius:7px;border:1px solid var(--border2);
+  background:transparent;color:var(--tx2);font-weight:700;font-size:13px;cursor:pointer;transition:all .15s}
+.qc-btn-grp button.pass.sel{background:rgba(0,255,136,.2);color:var(--green);border-color:var(--green)}
+.qc-btn-grp button.fail.sel{background:rgba(255,71,87,.2);color:var(--red);border-color:var(--red)}
+.qc-note-input{width:100%;background:var(--bg);border:1px solid var(--border2);color:var(--tx1);
+  border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Inter',sans-serif;resize:vertical;min-height:70px}
+.qc-note-input:focus{outline:none;border-color:var(--cyan)}
+.qc-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+
+/* ══ PROD INLINE FORM ══ */
+#prod-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:900;align-items:center;justify-content:center}
+#prod-modal.show{display:flex}
+.prod-box{background:var(--card);border:1px solid var(--border2);border-radius:14px;padding:24px;width:480px;max-width:94vw}
+.prod-box h3{font-size:15px;font-weight:700;color:var(--green);margin-bottom:16px}
+.prod-field{margin-bottom:12px}
+.prod-field label{font-size:11px;color:var(--tx2);margin-bottom:5px;display:block;font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+.prod-input{width:100%;background:var(--bg);border:1px solid var(--border2);color:var(--tx1);
+  border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Inter',sans-serif}
+.prod-input:focus{outline:none;border-color:var(--green)}
+.prod-range{display:flex;align-items:center;gap:10px}
+.prod-range input[type=range]{flex:1;accent-color:var(--green)}
+.prod-range span{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--green);min-width:38px}
+
+
+/* ══ TOPBAR ══ */
+#topbar{
+  position:sticky;top:0;z-index:200;
+  height:54px;
+  background:linear-gradient(135deg,#0d1b2e,#1a2a4a,#0d1b2e);
+  border-bottom:2px solid var(--cyan);
+  box-shadow:0 4px 20px rgba(0,212,255,.12);
+  display:flex;align-items:center;
+  padding:0 18px;gap:0;
+}
+.tb-logobox{
+  width:38px;height:38px;flex-shrink:0;margin-right:11px;
+  background:linear-gradient(135deg,var(--cyan),#0066cc);
+  border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;color:#fff;box-shadow:0 2px 10px rgba(0,212,255,.4);
+}
+.tb-logo{
+  font-size:16px;font-weight:800;letter-spacing:1px;color:#fff;
+  white-space:nowrap;padding-right:16px;
+  border-right:1px solid var(--border2);
+}
+.tb-logo .hi{color:var(--cyan)}
+.tb-meta{
+  font-size:10.5px;color:var(--tx2);
+  padding:0 14px;border-right:1px solid var(--border2);
+  white-space:nowrap;
+}
+.tb-kpis{
+  display:flex;gap:0;flex:1;
+  border-right:1px solid var(--border2);
+}
+.tb-kpi{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:0 16px;border-right:1px solid var(--border2);min-width:64px;
+}
+.tb-kpi .v{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:800;color:var(--cyan);line-height:1}
+.tb-kpi .l{font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--tx2);margin-top:3px}
+.tb-right{display:flex;align-items:center;gap:6px;padding-left:12px;flex-shrink:0}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);flex-shrink:0;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.dot-txt{font-size:10px;font-weight:700;color:var(--green);letter-spacing:.3px}
+.tbtn{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:7px 15px;border-radius:6px;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:600;
+  cursor:pointer;white-space:nowrap;transition:all .18s;
+  border:1px solid var(--border2);background:transparent;color:var(--tx2);
+}
+.tbtn:hover{background:var(--border2);color:var(--tx1)}
+.tbtn.blue{background:#1d3a6e;color:#7ab4ff;border-color:#2a5298}
+.tbtn.blue:hover{background:#254a8c}
+.tbtn.green{background:rgba(0,230,118,.1);color:var(--green);border-color:rgba(0,230,118,.25)}
+.tbtn.green:hover{background:rgba(0,230,118,.18)}
+.tbtn.yellow{background:rgba(245,197,66,.1);color:var(--yellow);border-color:rgba(245,197,66,.25)}
+.tbtn.yellow:hover{background:rgba(245,197,66,.2)}
+.tbtn.purple{background:rgba(168,85,247,.1);color:var(--purple);border-color:rgba(168,85,247,.25)}
+.tbtn.purple:hover{background:rgba(168,85,247,.2)}
+.tbtn.cyan{background:rgba(0,212,255,.1);color:var(--cyan);border-color:rgba(0,212,255,.25)}
+.tbtn.cyan:hover{background:rgba(0,212,255,.18)}
+
+/* sync indicator */
+.sync-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:9.5px;font-weight:600;color:var(--tx3);
+  padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.04);
+  border:1px solid var(--border);
+}
+.sync-badge .dot-s{width:5px;height:5px;border-radius:50%;background:var(--green);flex-shrink:0}
+
+/* ══ UPLOAD MODAL ══ */
+#upload-modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(10,14,29,.88);z-index:500;
+  align-items:center;justify-content:center;padding:20px;
+}
+#upload-modal.show{display:flex}
+.um-box{
+  background:#13172a;border:1px solid #1c2440;border-radius:14px;
+  padding:28px;width:100%;max-width:480px;
+}
+.um-title{font-size:15px;font-weight:800;margin-bottom:4px}
+.um-sub{font-size:11px;color:var(--tx2);margin-bottom:20px}
+.um-zone{
+  border:2px dashed var(--border2);border-radius:10px;
+  padding:28px 16px;text-align:center;cursor:pointer;
+  transition:all .2s;margin-bottom:14px;
+}
+.um-zone.drag{border-color:var(--cyan);background:rgba(0,212,255,.05)}
+.um-zone-ico{font-size:32px;margin-bottom:8px}
+.um-zone-txt{font-size:12px;color:var(--tx2);margin-bottom:10px}
+.um-pick{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 16px;border-radius:5px;background:var(--cyan);
+  color:#0c0f1d;font-size:11px;font-weight:700;cursor:pointer;border:none;
+}
+.um-name-row{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.um-name-lbl{font-size:11px;color:var(--tx2);white-space:nowrap;flex-shrink:0}
+.um-name-input{
+  flex:1;background:#0c0f1d;border:1px solid var(--border2);border-radius:5px;
+  color:var(--tx1);font-family:'Inter',sans-serif;font-size:12px;
+  padding:6px 10px;outline:none;transition:border .15s;
+}
+.um-name-input:focus{border-color:var(--cyan)}
+.um-prog{display:none;margin-bottom:12px}
+.um-prog-bar-wrap{background:var(--border);border-radius:3px;height:5px;overflow:hidden;margin-bottom:5px}
+.um-prog-bar{height:100%;background:var(--cyan);border-radius:3px;transition:width .3s;width:0}
+.um-prog-txt{font-size:10px;color:var(--tx2)}
+.um-actions{display:flex;gap:8px;justify-content:flex-end}
+.um-cancel{padding:7px 16px;border-radius:5px;border:1px solid var(--border2);
+  background:transparent;color:var(--tx2);font-size:11px;font-weight:600;cursor:pointer}
+.um-ok{padding:7px 16px;border-radius:5px;border:none;
+  background:var(--cyan);color:#0c0f1d;font-size:11px;font-weight:700;cursor:pointer}
+.um-file-list{margin-bottom:12px;max-height:120px;overflow-y:auto}
+.um-file-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:5px 8px;border-radius:5px;background:#0c0f1d;margin-bottom:4px;
+  font-size:11px;
+}
+.um-file-name{color:var(--tx1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.um-file-size{color:var(--tx3);margin-left:8px;flex-shrink:0}
+.um-file-rm{background:none;border:none;color:var(--tx3);cursor:pointer;padding:0 4px;font-size:14px}
+.um-file-rm:hover{color:var(--red)}
+
+/* ══ SYNC MODAL ══ */
+#sync-modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(10,14,29,.88);z-index:500;
+  align-items:center;justify-content:center;padding:20px;
+}
+#sync-modal.show{display:flex}
+#acc-modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(10,14,29,.88);z-index:500;
+  align-items:center;justify-content:center;padding:20px;
+}
+#acc-modal.show{display:flex}
+#audit-modal{display:none;position:fixed;inset:0;background:rgba(10,14,29,.88);
+  z-index:500;align-items:center;justify-content:center;padding:20px}
+#audit-modal.show{display:flex}
+.audit-tbl{width:100%;border-collapse:collapse;font-size:11px}
+.audit-tbl th{position:sticky;top:0;background:#0d1426;color:#7a85a3;text-align:left;
+  padding:6px 8px;border-bottom:1px solid #1c2440;font-size:9px;text-transform:uppercase}
+.audit-tbl td{padding:6px 8px;border-bottom:1px solid #161d33;color:#cdd5e6;vertical-align:top}
+.audit-tbl td:last-child{color:#9aa6c0;font-family:'JetBrains Mono',monospace;font-size:10px}
+.perm-checks{display:flex;flex-wrap:wrap;gap:6px}
+.perm-checks label{display:inline-flex;align-items:center;gap:5px;font-size:11px;
+  color:#cdd5e6;background:#0f1322;border:1px solid #1c2440;border-radius:6px;
+  padding:5px 9px;cursor:pointer}
+.perm-checks label:hover{border-color:#00d4ff}
+.perm-checks input{accent-color:#00d4ff;cursor:pointer}
+.perm-chip{font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;
+  background:rgba(0,212,255,.1);color:#00d4ff;border:1px solid rgba(0,212,255,.25);margin-left:4px}
+/* ── Edit modal (form sửa chi tiết) ── */
+#edit-overlay,#edit-overlay-bulk{display:none;position:fixed;inset:0;background:rgba(10,14,29,.88);
+  z-index:600;align-items:center;justify-content:center;padding:20px}
+#edit-overlay.show,#edit-overlay-bulk.show{display:flex}
+.edit-modal{background:#13172a;border:1px solid #1c2440;border-radius:14px;
+  padding:24px;width:100%;max-width:640px;max-height:90vh;overflow:auto}
+.edit-modal-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.edit-modal-hdr h3{font-size:15px;font-weight:800;color:#00d4ff}
+.edit-close{background:none;border:none;color:#7a85a3;font-size:20px;cursor:pointer}
+.edit-close:hover{color:#ff4757}
+.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.edit-grid{grid-template-columns:1fr}}
+.edit-field{display:flex;flex-direction:column;gap:4px}
+.edit-field.full{grid-column:1/-1}
+.edit-label{font-size:10px;font-weight:700;color:#7a85a3;text-transform:uppercase;letter-spacing:.4px}
+.edit-input{background:#080b14;border:1px solid #212848;border-radius:6px;color:#dde3f0;
+  font-size:13px;padding:8px 10px;outline:none}
+.edit-input:focus{border-color:#00d4ff}
+.edit-input:disabled{opacity:.55;cursor:not-allowed}
+.edit-msg{font-size:12px;margin-top:12px;min-height:16px}
+.edit-footer{display:flex;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid #1c2440}
+.edit-footer button{flex:1;padding:10px;border-radius:7px;border:none;font-size:13px;font-weight:700;cursor:pointer}
+.btn-cancel-edit{background:#1a2030;color:#7a85a3;border:1px solid #212848}
+.btn-cancel-edit:hover{border-color:#ff4757;color:#ff4757}
+.btn-save-edit{background:#00e676;color:#062}
+.btn-save-edit:hover{filter:brightness(1.08)}
+.btn-save-edit:disabled{opacity:.5;cursor:not-allowed}
+#tablesec.editing tbody tr{cursor:pointer}
+.acc-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 12px;border:1px solid #1c2440;border-radius:8px;margin-bottom:7px;
+  background:#0f1322;
+}
+.acc-item .au{font-size:13px;font-weight:700;color:#dde3f0}
+.acc-role{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:.4px}
+.acc-role.admin{background:rgba(245,197,66,.15);color:#f5c542;border:1px solid rgba(245,197,66,.3)}
+.acc-role.user{background:rgba(0,212,255,.12);color:#00d4ff;border:1px solid rgba(0,212,255,.25)}
+.acc-del{background:rgba(255,71,87,.12);color:#ff4757;border:1px solid rgba(255,71,87,.3);
+  border-radius:6px;font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer}
+.acc-del:hover{background:rgba(255,71,87,.22)}
+.sm-box{
+  background:#13172a;border:1px solid #1c2440;border-radius:14px;
+  padding:28px;width:100%;max-width:440px;
+}
+.sm-title{font-size:15px;font-weight:800;margin-bottom:6px}
+.sm-sub{font-size:11px;color:var(--tx2);margin-bottom:20px}
+.sm-row{display:flex;gap:10px;margin-bottom:12px}
+.sm-btn{
+  flex:1;padding:10px 16px;border-radius:7px;border:none;
+  font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;
+}
+.sm-btn.green{background:rgba(0,230,118,.15);color:var(--green);border:1px solid rgba(0,230,118,.3)}
+.sm-btn.green:hover{background:rgba(0,230,118,.25)}
+.sm-btn.cyan{background:rgba(0,212,255,.15);color:var(--cyan);border:1px solid rgba(0,212,255,.3)}
+.sm-btn.cyan:hover{background:rgba(0,212,255,.25)}
+.sm-log{
+  background:#080b14;border:1px solid var(--border);border-radius:6px;
+  padding:10px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--tx2);
+  max-height:120px;overflow-y:auto;margin-bottom:14px;white-space:pre-wrap;
+}
+.sm-close{
+  width:100%;padding:7px;border-radius:5px;border:1px solid var(--border2);
+  background:transparent;color:var(--tx2);font-size:11px;font-weight:600;cursor:pointer;
+}
+
+/* login handled at /login */
+
+/* ══ FILTER BAR ══ */
+#filterbar{
+  margin:12px 18px 0;background:var(--fb);
+  border:1px solid var(--border);border-radius:10px;
+  display:flex;align-items:center;flex-wrap:wrap;
+  padding:10px 14px;gap:10px;
+}
+.pill{
+  display:inline-flex;align-items:center;gap:8px;
+  height:42px;padding:0 16px;border-radius:8px;
+  font-size:16.5px;font-weight:700;cursor:pointer;
+  border:1px solid var(--border2);background:var(--card);
+  color:var(--tx1);transition:all .15s;white-space:nowrap;flex-shrink:0;
+}
+.pill:hover,.pill:focus-within{border-color:var(--cyan)}
+.pill .pill-ico{font-size:19px;flex-shrink:0}
+.pill select,.pill input[type=date]{
+  background:transparent;border:none;color:inherit;
+  font-family:'Inter',sans-serif;font-size:16.5px;font-weight:700;
+  outline:none;cursor:pointer;padding:0;margin:0;
+  max-width:220px;
+}
+.pill select option{background:#13172a;font-size:15px}
+/* Ô lọc Project to & nổi bật nhất */
+#pill-proj{padding:0 18px;border-color:var(--cyan);background:rgba(0,212,255,.08);
+  box-shadow:0 0 0 1px rgba(0,212,255,.25) inset}
+#pill-proj .pill-ico{font-size:21px}
+#fProj{min-width:210px;max-width:none;font-size:18px;font-weight:800;letter-spacing:.3px}
+.pill-date{
+  display:inline-flex;align-items:center;gap:8px;
+  height:42px;padding:0 16px;border-radius:8px;
+  border:1px solid var(--border2);background:var(--card);
+  transition:border .15s;flex-shrink:0;
+}
+.pill-date:focus-within{border-color:var(--cyan)}
+.pill-date .dl{font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap}
+.pill-date input[type=date]{
+  background:transparent;border:none;color:var(--tx1);
+  font-family:'Inter',sans-serif;font-size:15.5px;font-weight:600;
+  outline:none;cursor:pointer;width:140px;
+}
+.pill-date .arr{color:var(--tx3);font-size:15px;padding:0 2px}
+.fb-gap{flex:1;min-width:12px}
+.fb-count{
+  font-size:15px;font-weight:700;color:var(--tx2);font-family:'JetBrains Mono',monospace;
+  padding:8px 14px;background:var(--card);border:1px solid var(--border);border-radius:7px;
+  flex-shrink:0;
+}
+.fb-reset{
+  background:transparent;border:1px solid var(--border2);color:var(--tx2);
+  font-size:15px;font-weight:700;cursor:pointer;
+  padding:9px 16px;border-radius:8px;transition:all .15s;flex-shrink:0;
+}
+.fb-reset:hover{color:var(--red);border-color:var(--red)}
+.fb-edit{
+  background:transparent;border:1px solid rgba(245,197,66,.4);color:#f5c542;
+  font-size:14px;font-weight:700;cursor:pointer;
+  padding:9px 16px;border-radius:8px;transition:all .15s;flex-shrink:0;
+}
+.fb-edit:hover{background:rgba(245,197,66,.12)}
+.fb-edit.on{background:#f5c542;color:#0b0e1a;border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.25)}
+.fb-apply{
+  background:var(--cyan);color:#0b0e1a;
+  border:none;font-size:16.5px;font-weight:800;
+  padding:10px 22px;border-radius:8px;cursor:pointer;
+  transition:opacity .15s;flex-shrink:0;
+}
+.fb-apply:hover{opacity:.85}
+
+/* ══ MULTI-SELECT FILTER (tick chọn nhiều mục) ══ */
+.ms{position:relative;flex-shrink:0}
+.ms-btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 15px;border-radius:8px;
+  font-size:15px;font-weight:700;cursor:pointer;border:1px solid var(--border2);background:var(--card);
+  color:var(--tx1);white-space:nowrap;user-select:none;transition:all .15s}
+.ms-btn:hover,.ms-btn.open{border-color:var(--cyan);color:var(--cyan);background:rgba(0,212,255,.06)}
+.ms-btn.has{border-color:var(--cyan)}
+.ms-btn .ms-ico{font-size:17px;flex-shrink:0}
+.ms-btn .ms-arr{font-size:11px;color:var(--tx2);margin-left:2px;transition:transform .15s}
+.ms-btn.open .ms-arr{transform:rotate(180deg)}
+.ms-cnt{font-size:11px;font-weight:800;font-family:'JetBrains Mono',monospace;
+  background:var(--cyan);color:#001018;border-radius:10px;padding:1px 7px;margin-left:2px}
+.ms-panel{position:absolute;top:calc(100% + 6px);left:0;z-index:600;min-width:240px;
+  background:var(--card);border:1px solid var(--cyan);border-radius:10px;overflow:hidden;
+  box-shadow:0 12px 36px rgba(0,0,0,.55);display:none}
+.ms-panel.open{display:block}
+.ms-head{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;
+  background:rgba(0,212,255,.06);border-bottom:1px solid var(--border)}
+.ms-head .t{font-size:11px;font-weight:800;color:var(--cyan);text-transform:uppercase;letter-spacing:.5px}
+.ms-all{font-size:11px;color:var(--tx2);cursor:pointer;font-weight:700;white-space:nowrap}
+.ms-all:hover{color:var(--cyan)}
+.ms-body{max-height:300px;overflow-y:auto;padding:5px}
+.ms-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:6px;
+  cursor:pointer;font-size:14px;color:var(--tx1);white-space:nowrap}
+.ms-row:hover{background:rgba(0,212,255,.08)}
+.ms-row input{width:16px;height:16px;accent-color:var(--cyan);cursor:pointer;flex-shrink:0}
+.ms-empty{padding:14px;font-size:12px;color:var(--tx3);text-align:center}
+
+/* ══ KPI ROW ══ */
+#kpirow{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:10px;padding:12px 18px;
+}
+.kpi{
+  padding:13px 14px;
+  border:1px solid var(--border);border-radius:9px;
+  background:var(--card);
+  position:relative;overflow:hidden;transition:border-color .15s;
+}
+.kpi:hover{border-color:var(--cyan)}
+.kpi::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--kc,var(--cyan));
+}
+.kpi-lbl{
+  font-size:9px;font-weight:700;letter-spacing:1.6px;
+  text-transform:uppercase;color:var(--tx2);margin-bottom:8px;
+}
+.kpi-val{
+  font-family:'JetBrains Mono',monospace;
+  font-size:27px;font-weight:800;line-height:1;
+  color:var(--bright,#fff);letter-spacing:-.5px;
+}
+.kpi-val .unit{font-size:14px;font-weight:400;color:var(--tx2);margin-left:3px;letter-spacing:0}
+.kpi-sub{font-size:9px;color:var(--tx2);margin-top:6px;letter-spacing:.3px}
+
+/* ══ CHART SECTION ══ */
+#chartrow{
+  display:grid;
+  grid-template-columns:1.6fr 1fr 1.4fr;
+  gap:11px;padding:0 18px 12px;
+}
+.cpanel{
+  border:1px solid var(--border);border-radius:9px;
+  padding:14px 16px;
+  display:flex;flex-direction:column;
+  background:var(--card);
+}
+.cp-title{
+  font-size:10px;font-weight:700;letter-spacing:.7px;
+  text-transform:uppercase;color:var(--cyan);
+  margin-bottom:10px;padding-bottom:8px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;display:flex;align-items:center;gap:6px;
+}
+.cp-title .bar{width:3px;height:13px;background:var(--cyan);border-radius:2px;flex-shrink:0}
+.cp-title .bar.yellow{background:var(--yellow)}
+.cp-title .bar.orange{background:var(--orange)}
+.cp-wrap{position:relative;height:165px}
+
+/* ══ TABLE SECTION ══ */
+#tablesec{}
+.tbl-topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 14px;background:var(--card2);border-bottom:1px solid var(--border);
+  gap:10px;flex-wrap:wrap;
+}
+.tbl-title{
+  font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  color:var(--tx1);display:flex;align-items:center;gap:6px;
+}
+.tbl-title .bar{width:3px;height:12px;background:var(--yellow);border-radius:1px;flex-shrink:0}
+.tbl-right{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;overflow-x:auto}
+.tbl-count{font-size:12px;color:var(--tx2);font-family:'JetBrains Mono',monospace;white-space:nowrap}
+#tblSearch{
+  background:var(--card);border:1px solid var(--border2);border-radius:5px;
+  color:var(--tx1);font-family:'Inter',sans-serif;font-size:13px;
+  padding:7px 13px;width:220px;outline:none;transition:border .15s;
+}
+#tblSearch:focus{border-color:var(--cyan)}
+.btn-csv{
+  padding:4px 10px;border-radius:4px;
+  border:1px solid rgba(0,230,118,.25);background:rgba(0,230,118,.07);
+  color:var(--green);font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;
+}
+.btn-csv:hover{background:rgba(0,230,118,.15)}
+.btn-excel-sel{
+  padding:7px 14px;border-radius:6px;
+  border:1px solid rgba(0,212,255,.25);background:rgba(0,212,255,.07);
+  color:var(--cyan);font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;
+}
+.btn-excel-sel:hover{background:rgba(0,212,255,.15)}
+.btn-qr-sel{
+  padding:7px 14px;border-radius:6px;
+  border:1px solid rgba(168,85,247,.25);background:rgba(168,85,247,.07);
+  color:var(--purple);font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;
+}
+.btn-qr-sel:hover{background:rgba(168,85,247,.15)}
+.btn-handover{font-size:13px;padding:7px 14px;border-radius:6px;cursor:pointer;
+  background:rgba(0,230,118,.1);color:#00e676;border:1px solid rgba(0,230,118,.3);font-weight:700}
+.btn-handover:hover{background:rgba(0,230,118,.2)}
+.btn-edit-mode{font-size:13px;padding:7px 14px;border-radius:6px;cursor:pointer;
+  background:rgba(245,197,66,.1);color:#f5c542;border:1px solid rgba(245,197,66,.3);font-weight:700}
+.btn-edit-mode:hover{background:rgba(245,197,66,.2)}
+.btn-edit-mode.on{background:#f5c542;color:#0c0f1d;box-shadow:0 0 0 3px rgba(245,197,66,.25)}
+.btn-del-sel{font-size:13px;padding:7px 14px;border-radius:6px;cursor:pointer;
+  background:rgba(255,71,87,.1);color:#ff4757;border:1px solid rgba(255,71,87,.3);font-weight:700}
+.btn-del-sel:hover{background:rgba(255,71,87,.2)}
+/* Chế độ sửa: ô có thể click để sửa */
+#tablesec.editing tbody td[data-edit]{cursor:cell;outline:1px dashed rgba(245,197,66,.4)}
+#tablesec.editing tbody td[data-edit]:hover{background:rgba(245,197,66,.12)}
+td.cell-editing{background:rgba(245,197,66,.18)!important}
+.cell-edit-wrap{display:flex;align-items:center;gap:3px}
+.cell-edit-wrap .cell-edit-inp{flex:1;min-width:60px;background:#0c0f1d;border:1px solid #f5c542;
+  color:#fff;font-size:11px;padding:3px 5px;border-radius:4px;outline:none}
+.cell-ok,.cell-cancel{flex:0 0 auto;width:20px;height:20px;line-height:1;border-radius:4px;
+  cursor:pointer;font-size:11px;font-weight:800;padding:0;border:1px solid}
+.cell-ok{background:#00e676;color:#062;border-color:#00c060}
+.cell-ok:hover{filter:brightness(1.1)}
+.cell-cancel{background:#2a1722;color:#ff6b81;border-color:rgba(255,71,87,.5)}
+.cell-cancel:hover{background:rgba(255,71,87,.25)}
+/* selected count badge */
+#selBadge{
+  display:none;font-size:12px;font-weight:700;
+  padding:5px 12px;border-radius:10px;
+  background:rgba(0,212,255,.15);color:var(--cyan);border:1px solid rgba(0,212,255,.3);
+}
+#selBadge.show{display:inline-flex;align-items:center;gap:5px}
+
+.tbl-wrap{overflow:auto;max-height:calc(100vh - 44px - 40px - 74px - 290px - 42px - 34px)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{
+  position:sticky;top:0;z-index:5;
+  background:#0b0e1c;border-bottom:1px solid var(--border2);
+  padding:8px 10px;text-align:left;white-space:nowrap;
+  font-size:9.5px;font-weight:700;letter-spacing:.9px;
+  text-transform:uppercase;color:var(--tx3);
+  cursor:pointer;user-select:none;
+}
+thead th:hover{color:var(--tx1)}
+thead th.asc::after{content:' ▲';color:var(--cyan);font-size:8px}
+thead th.desc::after{content:' ▼';color:var(--cyan);font-size:8px}
+thead th.no-sort{cursor:default}
+thead th.no-sort:hover{color:var(--tx3)}
+tbody tr{border-bottom:1px solid rgba(28,36,64,.8);transition:background .1s}
+tbody tr:hover{background:rgba(0,212,255,.035)}
+tbody tr.selected{background:rgba(0,212,255,.08)!important}
+tbody td{padding:7px 10px;vertical-align:middle;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.td-no{color:var(--tx3);font-family:'JetBrains Mono',monospace;font-size:10px;text-align:right;padding-right:14px;width:36px}
+.td-num{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.td-chk{width:32px;text-align:center;padding:0 6px}
+.td-chk input[type=checkbox]{
+  width:14px;height:14px;cursor:pointer;
+  accent-color:var(--cyan);
+}
+/* stage date cell — show date in cyan */
+.td-stage{color:var(--green);font-family:'JetBrains Mono',monospace;font-size:10.5px}
+
+/* status badges */
+.st{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 9px;border-radius:4px;
+  font-size:10px;font-weight:700;letter-spacing:.5px;
+  border:1px solid;
+}
+.st::before{content:'•';font-size:9px}
+.st-I{background:rgba(0,230,118,.1);color:#00e676;border-color:rgba(0,230,118,.25)}
+.st-E{background:rgba(0,180,255,.1);color:#00b8ff;border-color:rgba(0,180,255,.25)}
+.st-P{background:rgba(245,197,66,.1);color:#f5c542;border-color:rgba(245,197,66,.25)}
+.st-X{background:rgba(168,85,247,.1);color:var(--purple);border-color:rgba(168,85,247,.25)}
+.st-B{background:rgba(245,197,66,.15);color:var(--yellow);border-color:rgba(245,197,66,.3)}
+.st-PK{background:rgba(168,85,247,.15);color:var(--purple);border-color:rgba(168,85,247,.3)}
+
+/* project tag */
+.tag-p{
+  display:inline-block;padding:2px 8px;border-radius:4px;
+  font-size:10.5px;font-weight:700;
+  background:rgba(0,212,255,.12);color:var(--cyan);
+  border:1px solid rgba(0,212,255,.22);
+}
+.qr-link{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:2px 8px;border-radius:4px;
+  font-size:10px;font-weight:700;
+  background:rgba(0,212,255,.08);color:var(--cyan);
+  border:1px solid rgba(0,212,255,.2);
+  cursor:pointer;transition:background .15s;
+}
+.qr-link:hover{background:rgba(0,212,255,.18)}
+
+/* ══ QR PREVIEW MODAL ══ */
+/* ═══════════════════════════════════════════════════════
+   QR PREVIEW MODAL
+═══════════════════════════════════════════════════════ */
+#qrModal{
+  display:none;position:fixed;inset:0;z-index:9999;
+  background:rgba(10,15,30,.82);backdrop-filter:blur(6px);
+  align-items:center;justify-content:center;padding:12px;
+}
+#qrModal.open{display:flex}
+#qrCard{
+  background:#fff;border-radius:12px;
+  width:380px;max-width:96vw;
+  box-shadow:0 24px 70px rgba(0,0,0,.55);
+  overflow:hidden;position:relative;
+  font-family:'Segoe UI',Arial,sans-serif;
+}
+/* ── Header ─────────────────────────────────────── */
+.qrc-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px 8px;
+  background:linear-gradient(90deg,#1F3864 0%,#1a5cb0 100%);
+}
+.qrc-brand-row{display:flex;align-items:center;gap:8px}
+.qrc-logo{
+  width:32px;height:32px;background:#fff;border-radius:5px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.qrc-logo svg{width:22px;height:22px}
+.qrc-brand-name{color:#fff;font-size:12px;font-weight:700;letter-spacing:.4px;line-height:1.2}
+.qrc-brand-sub{color:rgba(255,255,255,.75);font-size:9px;font-weight:400}
+.qrc-proj-info{text-align:right}
+.qrc-proj-label{color:rgba(255,255,255,.75);font-size:9px;font-weight:400}
+.qrc-proj-val{color:#fff;font-size:11px;font-weight:700}
+.qrc-close{
+  position:absolute;top:9px;right:10px;
+  background:rgba(255,255,255,.18);border:none;color:#fff;
+  width:24px;height:24px;border-radius:50%;cursor:pointer;
+  font-size:13px;display:flex;align-items:center;justify-content:center;
+  transition:background .15s;
+}
+.qrc-close:hover{background:rgba(255,255,255,.35)}
+/* ── Body: QR left + Info right ─────────────────── */
+.qrc-body{
+  display:flex;gap:0;padding:12px 14px 10px;align-items:flex-start;
+}
+.qrc-qr-box{
+  flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;
+  margin-right:14px;
+}
+#qrCodeImg{
+  width:96px;height:96px;border:1.5px solid #dce8f5;
+  border-radius:6px;background:#f7fbff;
+  display:flex;align-items:center;justify-content:center;
+}
+.qrc-qr-caption{font-size:7.5px;color:#aaa;text-align:center;line-height:1.4;max-width:96px}
+.qrc-details{flex:1;min-width:0}
+.qrc-item-name{
+  font-size:17px;font-weight:800;color:#1a1a2e;
+  margin-bottom:7px;line-height:1.2;word-break:break-all;
+}
+.qrc-info-list{display:flex;flex-direction:column;gap:3px}
+.qrc-info-row{
+  display:flex;align-items:center;gap:5px;
+  font-size:11px;color:#333;
+}
+.qrc-info-icon{font-size:10px;width:14px;text-align:center;flex-shrink:0;color:#666}
+.qrc-info-val{color:#222;font-weight:500}
+.qrc-info-date{color:#d97706;font-weight:600}/* amber for date */
+/* ── DWG strip ───────────────────────────────────── */
+.qrc-dwg{
+  margin:0 14px 9px;padding:6px 10px;
+  background:#eff7ff;border-radius:7px;
+  border-left:3px solid #2563eb;
+  display:flex;align-items:center;gap:8px;
+}
+.qrc-dwg-label{
+  font-size:9px;font-weight:700;color:#2563eb;
+  text-transform:uppercase;letter-spacing:.5px;flex-shrink:0;
+}
+.qrc-dwg-url{
+  flex:1;font-size:10px;color:#1e40af;font-weight:500;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+.qrc-dwg-btn{
+  flex-shrink:0;padding:2px 8px;border-radius:4px;border:none;
+  background:#2563eb;color:#fff;font-size:10px;font-weight:700;
+  cursor:pointer;white-space:nowrap;
+}
+/* ── Stage dots ──────────────────────────────────── */
+.qrc-stages{
+  margin:0 14px 9px;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  position:relative;
+}
+.qrc-stages::before{
+  content:'';position:absolute;top:8px;left:8px;right:8px;height:1px;
+  background:#ddd;z-index:0;
+}
+.qrc-stage-col{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  position:relative;z-index:1;
+}
+.qrc-stage-dot{
+  width:16px;height:16px;border-radius:50%;
+  border:2px solid #ddd;background:#f0f4f8;
+}
+.qrc-stage-dot.done{border-color:#16a34a;background:#16a34a}
+.qrc-stage-dot.current{border-color:#2563eb;background:#fff}
+.qrc-stage-lbl{font-size:7.5px;color:#aaa;text-align:center;line-height:1.2;max-width:36px}
+.qrc-stage-lbl.done{color:#16a34a;font-weight:600}
+.qrc-stage-lbl.current{color:#2563eb;font-weight:600}
+/* ── Footer ──────────────────────────────────────── */
+.qrc-dates{
+  display:flex;gap:0;margin:0 14px 8px;
+  border:1px solid #e8f0f8;border-radius:7px;overflow:hidden;
+}
+.qrc-date-item{
+  flex:1;padding:6px 10px;display:flex;flex-direction:column;gap:2px;
+  background:#f8fafc;
+}
+.qrc-date-item:first-child{border-right:1px solid #e8f0f8}
+.qrc-date-lbl{font-size:9px;color:#888;font-weight:600;letter-spacing:.3px}
+.qrc-date-val{font-size:12px;font-weight:700;color:#1F3864}
+.qrc-date-val:empty::before,.qrc-date-val:not(:has(*)):empty{content:'—';color:#ccc}
+.qrc-status-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 14px 8px;
+}
+.qrc-status-badge{
+  display:inline-block;padding:3px 10px;border-radius:12px;
+  font-size:10px;font-weight:700;letter-spacing:.4px;
+  background:#f1f5f9;color:#64748b;
+}
+.qrc-status-badge.st-import{background:#dbeafe;color:#1d4ed8}
+.qrc-status-badge.st-export{background:#dcfce7;color:#15803d}
+.qrc-status-badge.st-pending{background:#fef9c3;color:#854d0e}
+.qrc-scan-note{font-size:8.5px;color:#aaa}
+.qrc-scan-note{
+  text-align:center;font-size:8.5px;color:#aaa;
+  padding:0 14px 7px;
+}
+.qrc-footer{
+  padding:9px 14px;background:#f8fafc;
+  display:flex;gap:8px;justify-content:flex-end;
+  border-top:1px solid #e8f0f8;
+}
+.btn-qrc{
+  padding:7px 14px;border-radius:6px;border:none;cursor:pointer;
+  font-size:11px;font-weight:700;letter-spacing:.3px;
+  display:flex;align-items:center;gap:5px;transition:opacity .15s;
+}
+.btn-qrc:hover{opacity:.85}
+.btn-qrc-close{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}
+.btn-qrc-print{background:linear-gradient(135deg,#1F3864,#1B6EC2);color:#fff}
+.btn-qrc-all{background:linear-gradient(135deg,#166534,#16a34a);color:#fff}
+/* CSS in tem QR nằm trong MODULE IN TEM QR ở cuối file */
+
+/* ══ PAGINATION ══ */
+#pagination{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 14px;background:var(--card2);border-top:1px solid var(--border);
+  gap:8px;flex-wrap:wrap;
+}
+.pg-info{font-size:10px;color:var(--tx3);font-family:'JetBrains Mono',monospace}
+.pg-btns{display:flex;gap:3px}
+.pg-btn{
+  padding:4px 10px;border-radius:4px;
+  border:1px solid var(--border2);background:transparent;
+  color:var(--tx2);font-size:11px;cursor:pointer;transition:all .15s;
+}
+.pg-btn:hover:not([disabled]){border-color:var(--cyan);color:var(--cyan)}
+.pg-btn.act{background:var(--cyan);color:#0b0e1a;border-color:var(--cyan);font-weight:700}
+.pg-btn[disabled]{opacity:.2;cursor:not-allowed}
+
+/* ══ EMPTY ══ */
+#emptyMsg{
+  display:none;margin:10px 14px;padding:10px 14px;border-radius:6px;
+  background:rgba(255,71,87,.07);border:1px solid rgba(255,71,87,.2);
+  color:var(--red);font-size:12px;
+}
+
+/* ══ OVERLAY ══ */
+#overlay{
+  position:fixed;inset:0;background:rgba(11,14,28,.92);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:999;gap:12px;transition:opacity .25s;
+}
+#overlay.h{opacity:0;pointer-events:none}
+.spin{width:34px;height:34px;border:2px solid var(--border2);border-top-color:var(--cyan);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-lbl{font-size:10px;color:var(--tx3);letter-spacing:.8px}
+#toast{
+  position:fixed;bottom:18px;right:18px;z-index:999;
+  background:#1a1e32;border:1px solid var(--red);border-radius:7px;
+  padding:9px 14px;color:var(--red);font-size:12px;max-width:320px;
+  transform:translateY(50px);opacity:0;transition:all .3s;pointer-events:none;
+}
+#toast.on{transform:translateY(0);opacity:1}
+#toast.ok{border-color:var(--green);color:var(--green)}
+
+@media(max-width:960px){
+  #chartrow{grid-template-columns:1fr;height:auto}
+  .cpanel{min-height:230px}
+  #kpirow{grid-template-columns:repeat(3,1fr)}
+  .tb-kpis{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app-shell">
+
+<!-- ══ TOPBAR ══ -->
+<div id="topbar">
+  <div class="tb-logobox">⚙</div>
+  <div class="tb-logo">QR <span class="hi">IMPORT/EXPORT</span> DASHBOARD</div>
+  <div class="tb-meta" id="tbMeta">Server Pipeline · đang tải...</div>
+  <div class="tb-kpis">
+    <div class="tb-kpi"><div class="v" id="hv-proj">—</div><div class="l">DỰ ÁN</div></div>
+    <div class="tb-kpi"><div class="v" id="hv-items">—</div><div class="l">ITEMS</div></div>
+    <div class="tb-kpi"><div class="v" id="hv-kl">—</div><div class="l">TỔNG KL</div></div>
+    <div class="tb-kpi"><div class="v" id="hv-pct">—%</div><div class="l">TIẾN ĐỘ</div></div>
+  </div>
+  <div class="tb-right">
+    <span class="sync-badge"><span class="dot-s"></span><span id="syncTxt">Realtime</span></span>
+    <span id="userBadge" class="sync-badge" style="display:none" title="Tài khoản đang đăng nhập"></span>
+    <button class="tbtn" onclick="loadData()">↺ Làm mới</button>
+    <button class="tbtn cyan" onclick="openSync()" data-perm="sync">🔄 Đồng bộ DB</button>
+    <button class="tbtn purple" onclick="location='/projects'" data-admin-only>📁 Dự án</button>
+    <button class="tbtn yellow" onclick="openUpload()" data-perm="upload">📤 Upload Excel</button>
+    <button class="tbtn green" onclick="csvExport()">⬇ CSV</button>
+    <button class="tbtn" onclick="openAudit()" data-admin-only title="Nhật ký lưu vết">📜 Nhật ký</button>
+    <button class="tbtn" onclick="openAccounts()" data-admin-only title="Quản lý tài khoản">👥 Tài khoản</button>
+    <button class="tbtn" onclick="changeMyPassword()" title="Đổi mật khẩu của tôi">🔑 Đổi MK</button>
+    <button class="tbtn" onclick="doLogout()" title="Đăng xuất" style="padding:5px 8px">⏏</button>
+  </div>
+</div>
+
+<div id="overlay" class="h"><div class="spin"></div><div class="spin-lbl">LOADING DATA...</div></div>
+<div id="toast"></div>
+
+<!-- ══ APP BODY (sidebar + main) ══ -->
+<div id="app-body">
+
+<!-- ══ SIDEBAR ══ -->
+<nav id="sidebar">
+  <div class="sb-section-label">Phân hệ</div>
+  <div id="module-nav">
+    <!-- render bởi JS sau khi lấy /api/auth/modules -->
+  </div>
+  <div class="sb-divider"></div>
+  <div class="sb-section-label">Thông tin</div>
+  <div style="padding:8px 10px;font-size:11px;color:var(--tx3);line-height:1.7">
+    <div id="sb-user" style="color:var(--tx2);font-weight:600"></div>
+    <div id="sb-ver" style="margin-top:2px"></div>
+  </div>
+</nav>
+
+<!-- ══ MAIN SCROLL AREA ══ -->
+<div id="main-scroll">
+
+<!-- ══ FILTER BAR ══ -->
+<div id="filterbar">
+  <!-- Bộ lọc đa chọn: tick nhiều mục cùng lúc -->
+  <div class="ms" id="ms-proj">
+    <select id="fProj" style="display:none">{% for p in projects %}<option value="{{ p }}">{{ p }}</option>{% endfor %}</select>
+    <div class="ms-btn" onclick="msToggle('proj')"><span class="ms-ico">📁</span><span class="ms-lbl">Dự án</span><span class="ms-arr">▾</span></div>
+    <div class="ms-panel">
+      <div class="ms-head"><span class="t">Dự án</span><span class="ms-all" onclick="msAll('proj',event)">Chọn tất cả</span></div>
+      <div class="ms-body" id="ms-body-proj"></div>
+    </div>
+  </div>
+  <div class="ms" id="ms-cust">
+    <select id="fCust" style="display:none">{% for c in customers %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+    <div class="ms-btn" onclick="msToggle('cust')"><span class="ms-ico">👤</span><span class="ms-lbl">Khách hàng</span><span class="ms-arr">▾</span></div>
+    <div class="ms-panel">
+      <div class="ms-head"><span class="t">Khách hàng</span><span class="ms-all" onclick="msAll('cust',event)">Chọn tất cả</span></div>
+      <div class="ms-body" id="ms-body-cust"></div>
+    </div>
+  </div>
+  <div class="ms" id="ms-ship">
+    <select id="fShip" style="display:none">{% for s in shipments %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select>
+    <div class="ms-btn" onclick="msToggle('ship')"><span class="ms-ico">🚢</span><span class="ms-lbl">Shipment</span><span class="ms-arr">▾</span></div>
+    <div class="ms-panel">
+      <div class="ms-head"><span class="t">Shipment</span><span class="ms-all" onclick="msAll('ship',event)">Chọn tất cả</span></div>
+      <div class="ms-body" id="ms-body-ship"></div>
+    </div>
+  </div>
+  <div class="ms" id="ms-stage">
+    <select id="fStage" style="display:none"><option value="ALL"></option></select>
+    <div class="ms-btn" onclick="msToggle('stage')"><span class="ms-ico">🔄</span><span class="ms-lbl">Công đoạn</span><span class="ms-arr">▾</span></div>
+    <div class="ms-panel">
+      <div class="ms-head"><span class="t">Công đoạn</span><span class="ms-all" onclick="msAll('stage',event)">Chọn tất cả</span></div>
+      <div class="ms-body" id="ms-body-stage"></div>
+    </div>
+  </div>
+  <div class="pill-date">
+    <span class="dl">📅 Thời gian</span>
+    <input type="date" id="fFrom" onchange="autoLoad()" placeholder="mm/dd/yyyy"/>
+    <span class="arr">→</span>
+    <input type="date" id="fTo" onchange="autoLoad()" placeholder="mm/dd/yyyy"/>
+  </div>
+  <div class="fb-gap"></div>
+  <span class="fb-count" id="fbCount">—</span>
+  <button class="fb-edit" id="btnEditMode" onclick="toggleEditMode()" data-perm="edit"
+          title="Bật chế độ sửa: chọn dòng để sửa hàng loạt, hoặc kích đúp 1 dòng để sửa riêng">✏️ Sửa</button>
+  <button class="fb-reset" onclick="resetFilters()">↺ Reset</button>
+  <button class="fb-apply" onclick="loadData()">🔍 Áp dụng</button>
+</div>
+
+<!-- ══ KPI ROW ══ -->
+<div id="kpirow">
+  <div class="kpi" style="--kc:var(--cyan)">
+    <div class="kpi-lbl">Tổng Assembly</div>
+    <div class="kpi-val" id="kv-total">—</div>
+    <div class="kpi-sub">cấu kiện</div>
+  </div>
+  <div class="kpi" style="--kc:var(--green)">
+    <div class="kpi-lbl">Đã Nhập Kho</div>
+    <div class="kpi-val" id="kv-imp">—</div>
+    <div class="kpi-sub">assembly</div>
+  </div>
+  <div class="kpi" style="--kc:#00b8ff">
+    <div class="kpi-lbl">Đã Xuất Kho</div>
+    <div class="kpi-val" id="kv-exp">—</div>
+    <div class="kpi-sub">assembly</div>
+  </div>
+  <div class="kpi" style="--kc:var(--yellow)">
+    <div class="kpi-lbl">Chưa Xử Lý</div>
+    <div class="kpi-val" id="kv-pen">—</div>
+    <div class="kpi-sub">PENDING</div>
+  </div>
+  <div class="kpi" style="--kc:var(--purple)">
+    <div class="kpi-lbl">Tổng Số Lượng</div>
+    <div class="kpi-val" id="kv-qty">—</div>
+    <div class="kpi-sub">QUANTITY</div>
+  </div>
+  <div class="kpi" style="--kc:var(--orange)">
+    <div class="kpi-lbl">Khối Lượng</div>
+    <div class="kpi-val" id="kv-w">—</div>
+    <div class="kpi-sub" id="kv-w-sub">tấn</div>
+  </div>
+</div>
+
+<div id="emptyMsg">⚠ Không có dữ liệu phù hợp với bộ lọc hiện tại.</div>
+
+<!-- ══ CHARTS ══ -->
+<div id="chartrow">
+  <div class="cpanel">
+    <div class="cp-title"><span class="bar"></span>KHỐI LƯỢNG THEO DỰ ÁN (TẤN)</div>
+    <div class="cp-wrap"><canvas id="cBar"></canvas></div>
+  </div>
+  <div class="cpanel">
+    <div class="cp-title"><span class="bar yellow"></span>PHÂN BỔ SỐ LƯỢNG DỰ ÁN</div>
+    <div class="cp-wrap"><canvas id="cDonut"></canvas></div>
+  </div>
+  <!-- Chart 3: Stage by COUNT (số lượng) -->
+  <div class="cpanel">
+    <div class="cp-title"><span class="bar orange"></span>TIẾN ĐỘ CÔNG ĐOẠN — SỐ LƯỢNG</div>
+    <div class="cp-wrap"><canvas id="cStage"></canvas></div>
+  </div>
+</div>
+
+<!-- ══ TABLE ══ -->
+<div id="tablesec">
+  <div class="tbl-topbar">
+    <div class="tbl-title"><span class="bar"></span>CHI TIẾT ASSEMBLY</div>
+    <div class="tbl-right">
+      <span id="selBadge">0 đã chọn <button onclick="clearSel()" style="background:none;border:none;color:var(--tx3);cursor:pointer;font-size:12px">✕</button></span>
+      <button class="tbtn" onclick="selectAll()" style="font-size:13px;padding:7px 14px">☑ Chọn tất cả</button>
+      <!-- Công cụ chỉ hiện khi đã CHỌN dòng (giống V20) -->
+      <span id="selTools" style="display:none">
+        <button class="tbtn" onclick="clearSel()" style="font-size:13px;padding:7px 14px">✕ Bỏ chọn</button>
+        <button class="btn-excel-sel" onclick="exportSelectedExcel()">📊 Xuất Excel</button>
+        <button class="btn-qr-sel" onclick="printSelectedQR()">🖨 In QR</button>
+        <button id="btnExportHandover" class="btn-handover" onclick="exportHandover()" data-perm="handover" title="Lập biên bản bàn giao xuất hàng — chỉ phân hệ Bàn giao, chỉ cấu kiện đã có Packing và Packing No">📋 Biên bản BG</button>
+        <button class="btn-edit-mode" onclick="bulkEdit()" data-perm="edit" title="Sửa hàng loạt các dòng đã chọn">✏️ Sửa hàng loạt</button>
+        <button class="btn-del-sel" onclick="deleteSelected()" data-perm="delete" title="Xóa cấu kiện đã chọn">🗑 Xóa</button>
+      </span>
+      <span class="tbl-count" id="tblCount">—</span>
+      <input id="tblSearch" placeholder="🔎  Tìm kiếm nhanh..." oninput="searchTbl()"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+             name="qr_quick_search" type="search" data-lpignore="true" data-form-type="other"
+             readonly onfocus="this.removeAttribute('readonly')"/>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr id="tHead"></tr></thead>
+      <tbody id="tBody"></tbody>
+    </table>
+  </div>
+  <div id="pagination"></div>
+</div>
+
+<!-- ══ UPLOAD MODAL ══ -->
+<div id="upload-modal">
+  <div class="um-box">
+    <div class="um-title">📤 Import Dữ liệu Dự án</div>
+    <div class="um-sub">Dự án MỚI: nạp nguyên file. Upload LẠI dự án đã có: <b>bổ sung dòng mới + điền ô trống</b> vào file gốc (không thay thế); ô khác giá trị sẽ được hỏi <b>duyệt ghi đè</b>.</div>
+    <input type="file" id="umFileInput" accept=".xlsx" multiple style="display:none" onchange="umAddFiles(this.files)"/>
+    <div class="um-zone" id="umZone"
+         onclick="document.getElementById('umFileInput').click()"
+         ondragover="umDragOver(event)" ondragleave="umDragLeave(event)" ondrop="umDrop(event)">
+      <div class="um-zone-ico">📂</div>
+      <div class="um-zone-txt">Kéo thả file hoặc nhấn để chọn · hỗ trợ nhiều file</div>
+      <button class="um-pick" type="button" onclick="event.stopPropagation();document.getElementById('umFileInput').click()">Chọn file Excel</button>
+    </div>
+    <div class="um-file-list" id="umFileList"></div>
+    <div class="um-name-row">
+      <span class="um-name-lbl">Tên dự án:</span>
+      <select class="um-name-input" id="umProjName">
+        <option value="">-- Chọn dự án --</option>
+        {% for p in projects %}
+        <option value="{{ p }}">{{ p }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="um-name-hint" style="font-size:11px;color:var(--tx3);margin-top:4px">
+      ⚠️ Mỗi file Excel chỉ chứa 1 dự án. Tên nhập phải khớp với cột PROJECT trong file
+      (nếu chọn nhiều file, để trống — hệ thống tự lấy tên theo PROJECT trong từng file).
+    </div>
+    <div style="margin-top: 15px; background: rgba(255, 50, 50, 0.1); border: 1px solid rgba(255, 50, 50, 0.2); padding: 10px; border-radius: 8px;">
+      <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+        <input type="checkbox" id="umForceReplace" style="accent-color: #ff4757; width: 16px; height: 16px;">
+        <span style="font-size: 13px; color: #ff6b81; font-weight: 500;">Ghi đè hoàn toàn (Xoá sạch dữ liệu cũ của dự án)</span>
+      </label>
+    </div>
+    <div class="um-prog" id="umProg">
+      <div class="um-prog-bar-wrap"><div class="um-prog-bar" id="umBar"></div></div>
+      <div class="um-prog-txt" id="umTxt">Đang xử lý...</div>
+    </div>
+    <div class="um-actions">
+      <button class="um-cancel" onclick="closeUpload()">Huỷ</button>
+      <button class="um-ok" onclick="doUpload()">📤 Upload ngay</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CONFLICT (DUYỆT GHI ĐÈ) MODAL ══ -->
+<div id="conflict-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1200;align-items:center;justify-content:center">
+  <div style="background:var(--bg2,#1e2333);color:var(--tx,#e8edf6);max-width:920px;width:94%;max-height:88vh;display:flex;flex-direction:column;border-radius:14px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+    <div style="font-weight:700;font-size:17px" id="cfTitle">⚠️ Duyệt ghi đè dữ liệu</div>
+    <div style="font-size:12.5px;color:var(--tx3,#9aa3b6);margin:6px 0 12px" id="cfSub"></div>
+    <div style="margin-bottom:8px"><label style="cursor:pointer;font-size:13px">
+      <input type="checkbox" id="cfAll" onchange="cfToggleAll(this.checked)"> Chọn tất cả để ghi đè</label></div>
+    <div style="overflow:auto;flex:1;border:1px solid var(--bd,#333a4d);border-radius:10px">
+      <table style="width:100%;border-collapse:collapse;font-size:13px" id="cfTable"></table>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button class="um-cancel" onclick="cfSkipAll()">Bỏ qua tất cả (giữ giá trị gốc)</button>
+      <button class="um-ok" onclick="cfApply()">✓ Áp dụng ghi đè</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SYNC MODAL ══ -->
+<div id="sync-modal">
+  <div class="sm-box">
+    <div class="sm-title">🔄 Đồng bộ Dữ liệu</div>
+    <div class="sm-sub">Ghi dữ liệu từ DB vào file Excel gốc của dự án, hoặc đồng bộ ngược lại.</div>
+    <div class="sm-row">
+      <button class="sm-btn green" onclick="syncDbToExcel()">⬇ DB → Excel (ghi vào file gốc)</button>
+      <button class="sm-btn cyan" onclick="syncExcelToDb()">⬆ Excel → DB (load lại)</button>
+    </div>
+    <div class="sm-row">
+      <button class="sm-btn" style="background:rgba(255,193,7,.15);color:var(--yellow);border:1px solid rgba(255,193,7,.3)" onclick="checkIntegrity()">🔎 Kiểm tra toàn vẹn DB ↔ Excel</button>
+    </div>
+    <div class="sm-log" id="smLog">Chờ thực hiện...</div>
+    <div style="font-size:10px;color:var(--tx3);margin-bottom:12px">
+      ⏰ Tự động đồng bộ DB → Excel lúc <strong style="color:var(--yellow)">17:00</strong> mỗi ngày
+    </div>
+    <button class="sm-close" onclick="closeSync()">Đóng</button>
+  </div>
+</div>
+
+<!-- ══ ACCOUNTS MODAL (admin only) ══ -->
+<div id="acc-modal">
+  <div class="sm-box" style="max-width:520px">
+    <div class="sm-title">👥 Quản lý tài khoản</div>
+    <div class="sm-sub">Tạo / xoá tài khoản và phân quyền. <strong>Admin</strong> toàn quyền; <strong>User</strong> chỉ xem và quét QR cập nhật trạng thái.</div>
+
+    <div id="accList" style="margin-bottom:14px"></div>
+
+    <div style="border-top:1px solid var(--border2,#212848);padding-top:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--tx2,#7a85a3);margin-bottom:8px;letter-spacing:.4px">THÊM TÀI KHOẢN</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="accUser" placeholder="Tên đăng nhập" style="flex:1;min-width:120px;background:#080b14;border:1px solid var(--border2,#212848);border-radius:7px;color:#dde3f0;font-size:12px;padding:9px 12px;outline:none"/>
+        <input id="accPass" type="password" placeholder="Mật khẩu (≥6 ký tự)" style="flex:1;min-width:120px;background:#080b14;border:1px solid var(--border2,#212848);border-radius:7px;color:#dde3f0;font-size:12px;padding:9px 12px;outline:none"/>
+        <select id="accRole" onchange="onRoleChange()" style="background:#080b14;border:1px solid var(--border2,#212848);border-radius:7px;color:#dde3f0;font-size:12px;padding:9px 12px;outline:none">
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button class="sm-btn green" style="flex:0 0 auto" onclick="createAccount()">➕ Tạo</button>
+      </div>
+      <div id="accPermBox" style="margin-top:10px">
+        <div style="font-size:10px;color:var(--tx3,#454f6b);margin-bottom:6px">Tick quyền cho User (Admin mặc định đủ quyền):</div>
+        <div id="accPermChecks" class="perm-checks"></div>
+      </div>
+      <div id="accMsg" style="font-size:11px;margin-top:10px;min-height:14px"></div>
+    </div>
+
+    <button class="sm-close" onclick="closeAccounts()">Đóng</button>
+  </div>
+</div>
+
+<!-- ══ AUDIT LOG MODAL (admin only) ══ -->
+<div id="audit-modal">
+  <div class="sm-box" style="max-width:760px">
+    <div class="sm-title">📜 Nhật ký lưu vết</div>
+    <div class="sm-sub">Ghi nhận các thao tác sửa, xóa dòng/dự án, upload, lập & xác nhận biên bản — phục vụ kiểm soát và quy trách nhiệm.</div>
+    <div id="auditBody" style="max-height:55vh;overflow:auto"></div>
+    <button class="sm-close" onclick="closeAudit()" style="margin-top:12px">Đóng</button>
+  </div>
+</div>
+
+<!-- ══ EDIT MODAL (form sửa chi tiết — bật Edit rồi click dòng) ══ -->
+<div id="edit-overlay">
+  <div class="edit-modal">
+    <div class="edit-modal-hdr">
+      <h3>✏️ Sửa chi tiết cấu kiện</h3>
+      <button class="edit-close" onclick="closeEditModal()">✕</button>
+    </div>
+    <div class="edit-grid">
+      <div class="edit-field"><label class="edit-label">Project (khóa)</label><input class="edit-input" id="ef-project" disabled></div>
+      <div class="edit-field"><label class="edit-label">Item (khóa)</label><input class="edit-input" id="ef-item" disabled></div>
+      <div class="edit-field"><label class="edit-label">Customer</label><input class="edit-input" id="ef-customer"></div>
+      <div class="edit-field"><label class="edit-label">Shipment</label><input class="edit-input" id="ef-shipment"></div>
+      <div class="edit-field"><label class="edit-label">Q'TY (luôn = 1, khóa)</label><input class="edit-input" id="ef-qty" disabled></div>
+      <div class="edit-field"><label class="edit-label">Weight (kg)</label><input class="edit-input" id="ef-weight"></div>
+      <div class="edit-field"><label class="edit-label">Unit</label><input class="edit-input" id="ef-unit"></div>
+      <div class="edit-field"><label class="edit-label">Size</label><input class="edit-input" id="ef-size"></div>
+      <div class="edit-field"><label class="edit-label">Material</label><input class="edit-input" id="ef-material"></div>
+      <div class="edit-field"><label class="edit-label">DWG</label><input class="edit-input" id="ef-dwg"></div>
+      <div class="edit-field"><label class="edit-label">Nhận hàng / Import (YYYY-MM-DD)</label><input class="edit-input" id="ef-import" placeholder="2026-06-14"></div>
+      <div class="edit-field"><label class="edit-label">Blasting (YYYY-MM-DD)</label><input class="edit-input" id="ef-blasting" placeholder="2026-06-14"></div>
+      <div class="edit-field"><label class="edit-label">Export · Painting/Galvanized (YYYY-MM-DD)</label><input class="edit-input" id="ef-export" placeholder="2026-06-14"></div>
+      <div class="edit-field"><label class="edit-label">Packing No</label><input class="edit-input" id="ef-packing"></div>
+      <div class="edit-field"><label class="edit-label">Delivery</label><input class="edit-input" id="ef-delivery"></div>
+      <div class="edit-field full"><label class="edit-label">Remark</label><input class="edit-input" id="ef-remark"></div>
+    </div>
+    <div class="edit-msg" id="ef-msg"></div>
+    <div class="edit-footer">
+      <button class="btn-cancel-edit" onclick="closeEditModal()">Hủy bỏ</button>
+      <button class="btn-save-edit" id="ef-save" onclick="saveEditModal()">💾 Lưu thay đổi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ BULK EDIT MODAL (sửa hàng loạt các dòng đã chọn) ══ -->
+<div id="edit-overlay-bulk">
+  <div class="edit-modal">
+    <div class="edit-modal-hdr">
+      <h3>✏️ Sửa hàng loạt — <span id="be-count">0</span> dòng đã chọn</h3>
+      <button class="edit-close" onclick="closeBulkEdit()">✕</button>
+    </div>
+    <div style="font-size:11px;color:#7a85a3;margin-bottom:12px">Chỉ các ô bạn ĐIỀN sẽ được áp cho tất cả dòng đã chọn; ô để trống = giữ nguyên.</div>
+    <div class="edit-grid">
+      <div class="edit-field"><label class="edit-label">Customer</label><input class="edit-input" id="be-customer"></div>
+      <div class="edit-field"><label class="edit-label">Shipment</label><input class="edit-input" id="be-shipment"></div>
+      <div class="edit-field"><label class="edit-label">Nhận hàng / Import (YYYY-MM-DD)</label><input class="edit-input" id="be-import" placeholder="2026-06-14"></div>
+      <div class="edit-field"><label class="edit-label">Blasting (YYYY-MM-DD)</label><input class="edit-input" id="be-blasting" placeholder="2026-06-14"></div>
+      <div class="edit-field"><label class="edit-label">Export · Painting/Galvanized (YYYY-MM-DD)</label><input class="edit-input" id="be-export" placeholder="2026-06-14"></div>
+      <div class="edit-field"><label class="edit-label">Packing No</label><input class="edit-input" id="be-packing"></div>
+      <div class="edit-field"><label class="edit-label">Delivery</label><input class="edit-input" id="be-delivery"></div>
+      <div class="edit-field"><label class="edit-label">Material</label><input class="edit-input" id="be-material"></div>
+      <div class="edit-field"><label class="edit-label">DWG</label><input class="edit-input" id="be-dwg"></div>
+    </div>
+    <div class="edit-msg" id="be-msg"></div>
+    <div class="edit-footer">
+      <button class="btn-cancel-edit" onclick="closeBulkEdit()">Hủy bỏ</button>
+      <button class="btn-save-edit" id="be-save" onclick="doBulkEdit()">💾 Áp cho tất cả</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PAL=['#00d4ff','#00e676','#f5c542','#a855f7','#ff6b35','#f06292','#4fc3f7','#aed581','#ffb74d','#ce93d8','#80cbc4','#ef9a9a','#90caf9','#a5d6a7','#fff176'];
+const GR='rgba(255,255,255,.05)',TK='#454f6b',TK2='#7a85a3';
+let ALL=[],FIL=[],COLS=[],sortCol=null,sortDir=1,page=1;
+let SELECTED=new Set(); // indices into ALL
+const PER=50,CH={};
+const HIDDEN=new Set(['__qr_id__','__src__','UNIT','DWG','SHIPMENT','SIZE','MATERIAL']);
+
+// ── Cấu trúc cột bảng dashboard ──────────────────────────────
+const COL_ORDER=[
+  'PROJECT','CUSTOMER','ITEM',
+  "Q'TY",
+  'WEIGHT',
+  'IMPORT','EXPORT',
+  'Delivery','Packing No','Remark',
+  'STATUS','QR_URL',
+  // ── Cột Module Sản xuất (v2.4) ──
+  'prod_stage','progress_pct','plan_date','actual_date','prod_note',
+  // ── Công đoạn chi tiết (v2.4.1) ──
+  'date_start','date_fitup','date_welding','date_shop_out',
+  // ── Cột Module QC (v2.4) ──
+  'qc_status','qc_date','qc_by','qc_note',
+  // ── Cột Module Painting (v2.5) ──
+  'color_code','paint_system','paint_date','dry_film_thickness','paint_note',
+  // ── Cột Module Bàn giao ──
+  'handover_no',
+];
+// Nhãn hiển thị
+const COL_LABEL={
+  "Q'TY":"Q'TY",
+  'packing_date':'Packing',
+  'Packing No':'Packing No',
+  'Delivery':'Delivery',
+  'Remark':'Remark',
+  'IMPORT':'IMPORT','EXPORT':'EXPORT',
+  'STATUS':'STATUS','QR_URL':'QR',
+  // Sản xuất
+  'prod_stage':'Công đoạn',
+  'progress_pct':'% Hoàn thành',
+  'plan_date':'Kế hoạch',
+  'actual_date':'Thực tế',
+  'prod_note':'Ghi chú SX',
+  // Công đoạn chi tiết (v2.4.1)
+  'date_start':   'Start',
+  'date_fitup':   'Fit-up',
+  'date_welding': 'Welding',
+  'date_shop_out':'Shop Out',
+  // QC
+  'qc_status':'QC',
+  'qc_date':'Ngày QC',
+  'qc_by':'Người QC',
+  'qc_note':'Ghi chú QC',
+  // Painting (v2.5)
+  'color_code':         'Mã màu',
+  'paint_system':       'Hệ sơn',
+  'paint_date':         'Ngày sơn',
+  'dry_film_thickness': 'DFT (µm)',
+  'paint_note':         'Ghi chú sơn',
+  // Bàn giao
+  'handover_no':'Biên bản BG',
+};
+const DATE_COLS=new Set(['IMPORT','EXPORT','Delivery','plan_date','actual_date','qc_date',
+  'date_start','date_fitup','date_welding','date_shop_out','blasting_date','packing_date']);
+const NUM_C=new Set(['WEIGHT',"Q'TY"]);
+
+function getColumnLabel(c) {
+  if (c === 'IMPORT') return 'Nhận hàng';
+  if (c === 'blasting_date') return 'Blasting';
+  if (c === 'EXPORT') {
+    if (_currentModule === 'painting') return 'Painting';
+    if (_currentModule === 'warehouse') return 'Galvanized';
+    return 'EXPORT';
+  }
+  return COL_LABEL[c] || c.replace(/_/g, ' ');
+}
+
+// Cột ẩn theo module — chỉ hiện cột thuộc module đang active
+function _moduleVisibleCols(){
+  const cfg = MODULE_CFG[_currentModule] || MODULE_CFG.warehouse;
+  // cfg.cols: danh sách cột được phép, '_cb'=checkbox
+  return new Set(cfg.cols.filter(c=>c!=='_cb'));
+}
+
+
+// ── AUTH ──────────────────────────────────────────────
+const AUTH_KEY='qr_auth_token';
+function getToken(){return sessionStorage.getItem(AUTH_KEY)||localStorage.getItem(AUTH_KEY)||'';}
+function setToken(t,remember){
+  sessionStorage.setItem(AUTH_KEY,t);
+  if(remember) localStorage.setItem(AUTH_KEY,t);
+}
+function clearToken(){sessionStorage.removeItem(AUTH_KEY);localStorage.removeItem(AUTH_KEY);}
+
+// Vai trò do server render sẵn (đã xác thực qua cookie). Không phụ thuộc token
+// trong localStorage → không còn vòng lặp login↔dashboard khi storage trống.
+let CURRENT_USER = {{ current_user|tojson }};
+function isAdmin(){return CURRENT_USER && CURRENT_USER.role==='admin';}
+function hasPerm(p){return isAdmin() || (CURRENT_USER && (CURRENT_USER.permissions||[]).includes(p));}
+
+// Trang này chỉ render khi server đã xác thực cookie hợp lệ, nên không cần
+// kiểm tra lại phía client. Chỉ áp dụng giao diện theo vai trò.
+async function checkAuth(){
+  applyRoleUI();
+  return true;
+}
+
+// Ẩn chức năng theo vai trò + theo quyền (data-admin-only, data-perm)
+function applyRoleUI(){
+  document.querySelectorAll('[data-admin-only]').forEach(el=>{
+    el.style.display = isAdmin() ? '' : 'none';
+  });
+  document.querySelectorAll('[data-perm]').forEach(el=>{
+    el.style.display = hasPerm(el.getAttribute('data-perm')) ? '' : 'none';
+  });
+  const ub=document.getElementById('userBadge');
+  if(ub&&CURRENT_USER){
+    ub.textContent=CURRENT_USER.username+' · '+(CURRENT_USER.role==='admin'?'Quản trị':'Người dùng');
+    ub.style.display='';
+  }
+  // Sidebar user info
+  const su=document.getElementById('sb-user');
+  if(su&&CURRENT_USER) su.textContent=CURRENT_USER.username+' ('+( CURRENT_USER.role==='admin'?'Admin':'User')+')';
+}
+
+// ─────────────────────────────────────────────────────────────
+// SIDEBAR + MODULE SWITCHING  (v2.4)
+// ─────────────────────────────────────────────────────────────
+
+const MODULE_CFG = {
+  production: {
+    label:'🏭 Sản xuất', cls:'prod',
+    cols:['PROJECT','ITEM',"Q'TY",'WEIGHT',
+          'prod_stage','progress_pct',
+          'date_start','date_fitup','date_welding','date_shop_out',
+          'plan_date','actual_date',
+          'qc_status','qc_date','qc_by','qc_note',
+          'prod_note'],
+    kpiLabel:{total:'Tổng Assembly',imp:'Đã hoàn thành',exp:'Shop Out',pen:'Đang sản xuất'},
+    perm:'view_production',
+    qcEndpoint:'/api/production/qc',
+    qcPerm:'edit_production',
+  },
+  warehouse: {
+    label:'🔩 Mạ kẽm nhúng nóng', cls:'galv',
+    // Work flow: Nhận hàng (IMPORT) → Blasting → Galvanized (EXPORT) → Hand over.
+    cols:['PROJECT','CUSTOMER','ITEM','SHIPMENT',"Q'TY",'WEIGHT','IMPORT','blasting_date','EXPORT','Remark','QR_URL','STATUS'],
+    kpiLabel:{total:'Tổng Assembly',imp:'Đã Nhập Mạ',exp:'Đã Xuất Mạ',pen:'Chưa Xử Lý'},
+    perm:'view_warehouse',
+  },
+  painting: {
+    label:'🎨 Painting', cls:'paint',
+    // Work flow: Nhận hàng (IMPORT) → Blasting → Painting (EXPORT) → Hand over.
+    // Blasting nằm GIỮA Nhận hàng và Painting; không nhảy cóc.
+    cols:['PROJECT','CUSTOMER','ITEM',"Q'TY",'WEIGHT',
+          'color_code','paint_system','dry_film_thickness',
+          'IMPORT','blasting_date','EXPORT',
+          'paint_note','STATUS'],
+    kpiLabel:{total:'Tổng Assembly',imp:'Đã sơn xong',exp:'Đã xuất',pen:'Chờ sơn'},
+    perm:'view_painting',
+    qcEndpoint:'/api/painting/qc',
+    qcPerm:'edit_painting',
+  },
+  handover: {
+    label:'📋 Bàn giao', cls:'handover',
+    // Work flow: Nhận hàng (receive = IMPORT) → Packing (đóng kiện, quét QR) →
+    // Packing No (số kiện, nhập tay/Excel) → Delivery (xác nhận hiện trường) → Biên bản BG.
+    cols:['PROJECT','CUSTOMER','ITEM',"Q'TY",'WEIGHT',
+          'IMPORT','packing_date','Packing No','Delivery','handover_no','STATUS'],
+    kpiLabel:{total:'Tổng Assembly',imp:'Đã Xuất',exp:'Đã Bàn giao',pen:'Chờ bàn giao'},
+    perm:'handover',
+  },
+};
+
+let _currentModule = localStorage.getItem('qr_module') || 'production';
+
+async function initSidebar(){
+  let modules;
+  try{
+    const r = await fetch('/api/auth/modules',{headers:{'X-Auth-Token':getToken()}});
+    modules = r.ok ? await r.json() : ['warehouse'];
+  } catch(e){ modules=['warehouse']; }
+
+  const nav = document.getElementById('module-nav');
+  if(!nav) return;
+  nav.innerHTML = modules.map(mod=>{
+    const cfg = MODULE_CFG[mod];
+    if(!cfg) return '';
+    return `<button id="sb-${mod}" class="sb-item ${mod===_currentModule?'active '+cfg.cls:''}"
+      onclick="switchModule('${mod}')">${cfg.label}</button>`;
+  }).join('');
+
+  // Nếu module đã lưu không còn trong danh sách, về warehouse
+  if(!modules.includes(_currentModule)) _currentModule = modules[0] || 'warehouse';
+  activateModule(_currentModule, false);
+
+  // Hiện version
+  const sv=document.getElementById('sb-ver');
+  if(sv) sv.textContent='v{{ app_version }}';
+}
+
+function switchModule(mod){
+  if(mod===_currentModule) return;
+  _currentModule = mod;
+  localStorage.setItem('qr_module', mod);
+  activateModule(mod, true);
+}
+
+async function activateModule(mod, reload){
+  const cfg = MODULE_CFG[mod] || MODULE_CFG.warehouse;
+  // Update active state sidebar
+  document.querySelectorAll('.sb-item').forEach(el=>{
+    const m = el.id.replace('sb-','');
+    const c = MODULE_CFG[m];
+    el.className = 'sb-item'+(m===mod?' active '+(c?c.cls:''):'');
+  });
+  // Refresh filter dropdowns từ đúng bảng (v2.5)
+  try{
+    const r = await fetch(`/api/module/filters?module=${mod}`,
+      {headers:{'X-Auth-Token':getToken()}});
+    if(r.ok){
+      const f = await r.json();
+      _rebuildSelect('fProj', f.projects);
+      _rebuildSelect('fCust', f.customers);
+      _rebuildSelect('fShip', f.shipments);
+      // Reset selection khi đổi module
+      msReset();
+    }
+  } catch(e){}
+
+  renderModuleColumns(mod);
+  // Nút "Biên bản BG" CHỈ hiện ở phân hệ Bàn giao (và phải có quyền handover)
+  const hoBtn = document.getElementById('btnExportHandover');
+  if (hoBtn) hoBtn.style.display = (mod === 'handover' && hasPerm('handover')) ? '' : 'none';
+  updateKpiLabels(cfg.kpiLabel||{});
+  if(reload) loadData();
+}
+
+function _rebuildSelect(id, values){
+  const sel = document.getElementById(id);
+  if(!sel) return;
+  sel.innerHTML = (values||[]).map(v=>`<option value="${_esc(v)}">${_esc(v)}</option>`).join('');
+  // Rebuild ms dropdown nếu đang mở
+  const msKey = id==='fProj'?'proj': id==='fCust'?'cust': id==='fShip'?'ship':'';
+  if(msKey) msRebuild(msKey);
+}
+
+function renderModuleColumns(mod){
+  const cfg = MODULE_CFG[mod] || MODULE_CFG.warehouse;
+  // Pass to buildTable via global — buildTable reads _currentModule
+}
+
+function updateKpiLabels(labels){
+  const m={total:'kpi-lbl-total',imp:'kpi-lbl-imp',exp:'kpi-lbl-exp',pen:'kpi-lbl-pen'};
+  Object.entries(m).forEach(([k,id])=>{
+    const el=document.querySelector('#kv-'+k.replace('total','total').replace('imp','imp').replace('exp','exp').replace('pen','pen')+'-lbl');
+    // Labels update handled in renderKpi
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// QC MODAL  (v2.4)
+// ─────────────────────────────────────────────────────────────
+let _qcTargetId = null;
+let _qcStatus   = null;
+
+function openQcModal(qrId, currentStatus, currentNote){
+  _qcTargetId = qrId;
+  _qcStatus   = currentStatus || null;
+  document.getElementById('qc-qr-label').textContent = qrId;
+  document.getElementById('qcNoteInput').value = currentNote || '';
+  qcSelectStatus(currentStatus || null);
+  document.getElementById('qc-modal').classList.add('show');
+}
+function closeQcModal(){
+  document.getElementById('qc-modal').classList.remove('show');
+  _qcTargetId = null; _qcStatus = null;
+}
+function qcSelectStatus(s){
+  _qcStatus = s;
+  document.getElementById('qcBtnPass').className='pass'+(s==='PASS'?' sel':'');
+  document.getElementById('qcBtnFail').className='fail'+(s==='FAIL'?' sel':'');
+}
+async function submitQc(){
+  if(!_qcTargetId) return;
+  if(!_qcStatus){ showToast('Vui lòng chọn PASS hoặc FAIL','warn'); return; }
+  const note = document.getElementById('qcNoteInput').value.trim();
+  // Dùng endpoint đúng theo module hiện tại
+  const cfg = MODULE_CFG[_currentModule] || MODULE_CFG.production;
+  const endpoint = cfg.qcEndpoint || '/api/production/qc';
+  try{
+    const r = await fetch(endpoint,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Auth-Token':getToken()},
+      body: JSON.stringify({qr_id:_qcTargetId, qc_status:_qcStatus, qc_note:note})
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail||'Lỗi');
+    showToast('✅ Đã lưu QC: '+_qcStatus,'ok');
+    closeQcModal();
+    loadData();
+  } catch(e){ showToast('❌ '+e.message,'err'); }
+}
+
+// ─────────────────────────────────────────────────────────────
+// PAINTING MODAL  (v2.5)
+// ─────────────────────────────────────────────────────────────
+let _paintTargetId = null;
+
+async function openPaintModal(qrId, row){
+  _paintTargetId = qrId;
+  document.getElementById('paint-qr-label').textContent = qrId;
+  document.getElementById('paintColorCode').value = row.color_code    || '';
+  document.getElementById('paintSystem').value    = row.paint_system  || '';
+  document.getElementById('paintDate').value      = row.paint_date    || '';
+  document.getElementById('paintDFT').value       = row.dry_film_thickness || '';
+  document.getElementById('paintNote').value      = row.paint_note    || '';
+
+  // Load color code suggestions
+  try{
+    const r = await fetch('/api/painting/color-codes',{headers:{'X-Auth-Token':getToken()}});
+    const codes = r.ok ? await r.json() : [];
+    document.getElementById('paint-colors-list').innerHTML =
+      codes.map(c=>`<option value="${_esc(c)}">`).join('');
+  } catch(e){}
+
+  const m = document.getElementById('paint-modal');
+  m.style.display = 'flex';
+}
+function closePaintModal(){
+  document.getElementById('paint-modal').style.display = 'none';
+  _paintTargetId = null;
+}
+async function submitPainting(){
+  if(!_paintTargetId) return;
+  const body = {
+    qr_id:              _paintTargetId,
+    color_code:         document.getElementById('paintColorCode').value.trim(),
+    paint_system:       document.getElementById('paintSystem').value.trim(),
+    paint_date:         document.getElementById('paintDate').value,
+    dry_film_thickness: document.getElementById('paintDFT').value.trim(),
+    paint_note:         document.getElementById('paintNote').value.trim(),
+  };
+  try{
+    const r = await fetch('/api/painting/update',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Auth-Token':getToken()},
+      body: JSON.stringify(body)
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail||'Lỗi');
+    showToast('✅ Đã cập nhật thông tin sơn','ok');
+    closePaintModal();
+    loadData();
+  } catch(e){ showToast('❌ '+e.message,'err'); }
+}
+
+
+let _prodTargetId = null;
+
+async function openProdModal(qrId, row){
+  _prodTargetId = qrId;
+  document.getElementById('prod-qr-label').textContent = qrId;
+  document.getElementById('prodStageInput').value   = row.prod_stage   || '';
+  document.getElementById('prodPlanDate').value     = row.plan_date    || '';
+  document.getElementById('prodActualDate').value   = row.actual_date  || '';
+  document.getElementById('prodNoteInput').value    = row.prod_note    || '';
+  // Công đoạn chi tiết (v2.4.1)
+  document.getElementById('prodDateStart').value    = row.date_start    || '';
+  document.getElementById('prodDateFitup').value    = row.date_fitup    || '';
+  document.getElementById('prodDateWelding').value  = row.date_welding  || '';
+  document.getElementById('prodDateShopOut').value  = row.date_shop_out || '';
+
+  const pct = Math.round(parseFloat(row.progress_pct)||0);
+  document.getElementById('prodPctRange').value     = pct;
+  document.getElementById('prodPctVal').textContent = pct+'%';
+
+  // Load stage suggestions
+  try{
+    const r = await fetch('/api/production/stages',{headers:{'X-Auth-Token':getToken()}});
+    const stages = r.ok ? await r.json() : [];
+    document.getElementById('prod-stages-list').innerHTML =
+      stages.map(s=>`<option value="${_esc(s)}">`).join('');
+  } catch(e){}
+
+  document.getElementById('prod-modal').classList.add('show');
+}
+function closeProdModal(){
+  document.getElementById('prod-modal').classList.remove('show');
+  _prodTargetId = null;
+}
+async function submitProd(){
+  if(!_prodTargetId) return;
+  const body = {
+    qr_id:         _prodTargetId,
+    progress_pct:  parseInt(document.getElementById('prodPctRange').value)||0,
+    prod_stage:    document.getElementById('prodStageInput').value.trim(),
+    plan_date:     document.getElementById('prodPlanDate').value,
+    actual_date:   document.getElementById('prodActualDate').value,
+    prod_note:     document.getElementById('prodNoteInput').value.trim(),
+    // Công đoạn chi tiết (v2.4.1)
+    date_start:    document.getElementById('prodDateStart').value,
+    date_fitup:    document.getElementById('prodDateFitup').value,
+    date_welding:  document.getElementById('prodDateWelding').value,
+    date_shop_out: document.getElementById('prodDateShopOut').value,
+  };
+  try{
+    const r = await fetch('/api/production/update',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Auth-Token':getToken()},
+      body: JSON.stringify(body)
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail||'Lỗi');
+    showToast('✅ Đã cập nhật tiến độ','ok');
+    closeProdModal();
+    loadData();
+  } catch(e){ showToast('❌ '+e.message,'err'); }
+}
+
+
+function showLogin(){
+  window.location.href='/login';
+}
+
+async function doLogout(){
+  // Cookie qr_token là httpOnly → JS KHÔNG xoá được. Phải gọi server để
+  // xoá phiên trong DB và xoá cookie (Set-Cookie). Nếu không, server vẫn
+  // thấy cookie hợp lệ và đẩy thẳng vào dashboard (không thể đăng xuất).
+  try{
+    await fetch('/api/auth/logout',{
+      method:'POST',
+      headers:{'X-Auth-Token':getToken()}
+    });
+  }catch(e){}
+  clearToken();
+  window.location.replace('/login');
+}
+
+// URL params
+const _UP=new URLSearchParams(window.location.search);
+function getParam(k){return _UP.get(k)||''}
+
+// ── LOAD ─────────────────────────────────────────────
+async function loadData(){
+  showOv(true);
+  try{
+    const q=new URLSearchParams({
+      module: _currentModule,           // v2.5: query đúng bảng theo module
+      project:msVal('proj'), customer:msVal('cust'),
+      shipment:msVal('ship'), date_from:$('fFrom').value,
+      date_to:$('fTo').value, stage:msVal('stage')||'ALL',
+    });
+    const headers={'X-Auth-Token':getToken()};
+    const d=await fetch('/api/dashboard-data?'+q,{headers}).then(r=>{
+      if(r.status===401){showLogin();throw new Error('Chưa đăng nhập');}
+      if(!r.ok) throw new Error('HTTP '+r.status); return r.json();
+    });
+    if(d.detail) throw new Error(d.detail);
+    renderKPI(d.kpi);
+    renderHeader(d);
+    drawBar(d.by_project,d.kpi.weight_unit||'T');
+    drawDonut(d.by_project,d.kpi.weight_unit||'T');
+    drawStage(d.kpi);
+    renderTable(d.table);
+    $('emptyMsg').style.display=d.kpi.total===0?'flex':'none';
+    if(d.meta&&d.meta.last_sync&&d.meta.last_sync.synced_at){
+      const t=new Date(d.meta.last_sync.synced_at).toLocaleTimeString('vi-VN');
+      txt('syncTxt','Sync: '+t);
+    }
+  }catch(e){
+    console.error('[loadData]', e);
+    if(e.message==='Chưa đăng nhập') return;
+    // Hiển thị lỗi rõ trong nav
+    const tbm=$('tbMeta');
+    if(tbm) tbm.textContent='⚠ Lỗi tải dữ liệu: '+e.message.slice(0,60);
+    toast('Lỗi tải dữ liệu: '+e.message,'err');
+  }
+  finally{showOv(false)}
+}
+
+// ── KPI ──────────────────────────────────────────────
+function renderKPI(k){
+  txt('kv-total', fmtBig(k.total));
+  txt('kv-imp',   fmtBig(k.imported));
+  txt('kv-exp',   fmtBig(k.exported));
+  txt('kv-pen',   fmtBig(k.pending));
+  txt('kv-qty',   fmtBig(k.total_qty||0));
+  txt('fbCount',  (k.total||0).toLocaleString()+' bản ghi');
+  // Weight: server đã tính sẵn đơn vị
+  const wu = k.weight_unit||'T';
+  const wv = (k.total_weight||0).toLocaleString('vi-VN');
+  $('kv-w').innerHTML = wv+'<span class="unit">'+wu+'</span>';
+  txt('kv-w-sub', wu==='kg'?'kilogram':'tấn');
+}
+
+function renderHeader(d){
+  const k    = d.kpi;
+  const projs= d.by_project.length;
+  const wu   = k.weight_unit||'T';
+  const wv   = (k.total_weight||0).toLocaleString('vi-VN');
+  txt('hv-proj',  projs);
+  txt('hv-items', (k.total||0).toLocaleString());
+  txt('hv-kl',    wv+wu);
+  txt('hv-pct',   (k.progress_pct||0)+'%');
+  txt('tbMeta',   'Server Pipeline · '+(k.total||0).toLocaleString()+' items · '+projs+' dự án');
+}
+
+// ── CHARTS ───────────────────────────────────────────
+function killChart(id){if(CH[id]){CH[id].destroy();delete CH[id]}}
+
+// Chart 1: Cột KL theo dự án + đường số lượng
+function drawBar(bp, wu){
+  killChart('bar'); if(!bp||!bp.length) return;
+  const ctx = $('cBar').getContext('2d');
+  // Plugin nội tuyến: hiển thị giá trị KL trên đỉnh mỗi cột
+  const dataLabelPlugin = {
+    id:'barLabels',
+    afterDatasetsDraw(chart){
+      const {ctx:cx, data} = chart;
+      cx.save();
+      cx.font = 'bold 11px Inter, Arial, sans-serif';
+      cx.textAlign = 'center';
+      cx.textBaseline = 'bottom';
+      chart.getDatasetMeta(0).data.forEach((bar,i)=>{
+        const val = data.datasets[0].data[i];
+        if(!val) return;
+        const label = val >= 1000 ? (val/1000).toFixed(1)+'k' : val % 1 === 0 ? String(val) : val.toFixed(2);
+        const tw = cx.measureText(label).width;
+        cx.fillStyle = 'rgba(20,30,60,.5)';
+        cx.fillRect(bar.x - tw/2 - 4, bar.y - 20, tw + 8, 16);
+        cx.fillStyle = '#ffffff';
+        cx.fillText(label, bar.x, bar.y - 6);
+      });
+      cx.restore();
+    }
+  };
+  const maxW = Math.max(...bp.map(r=>+(r.weight||0))) || 1;
+  CH['bar'] = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels: bp.map(r=>r.PROJECT),
+      datasets:[{
+        label: 'KL ('+wu+')',
+        data:  bp.map(r=>+(r.weight||0).toFixed(2)),
+        backgroundColor: bp.map((_,i)=>PAL[i%PAL.length]+'cc'),
+        borderColor:     bp.map((_,i)=>PAL[i%PAL.length]),
+        borderWidth:1.5, borderRadius:5,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      layout:{ padding:{ top:28, right:8, bottom:4, left:4 } },
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          label: c => ' KL: '+(c.parsed.y||0).toLocaleString()+' '+wu
+        }}
+      },
+      scales:{
+        x:{
+          ticks:{color:TK, font:{size:11}, maxRotation:0},
+          grid:{color:GR}
+        },
+        y:{
+          min:0,
+          suggestedMax: maxW * 1.25,
+          ticks:{
+            color:TK, font:{size:10},
+            callback: v => v.toLocaleString()
+          },
+          grid:{color:GR},
+          title:{display:true, text:'Khối lượng ('+wu+')', color:TK2, font:{size:9}}
+        }
+      }
+    },
+    plugins:[dataLabelPlugin]
+  });
+}
+
+// Chart 2: Donut phân bổ SỐ LƯỢNG theo dự án
+function drawDonut(bp, wu){
+  killChart('donut'); if(!bp||!bp.length) return;
+  const ctx = $('cDonut').getContext('2d');
+  CH['donut'] = new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels: bp.map(r=>r.PROJECT),
+      datasets:[{
+        data: bp.map(r=>r.count||0),
+        backgroundColor: bp.map((_,i)=>PAL[i%PAL.length]+'cc'),
+        borderColor:     bp.map((_,i)=>PAL[i%PAL.length]),
+        borderWidth:1.5, hoverOffset:8
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{
+        legend:{
+          position:'bottom',
+          labels:{color:TK2,font:{family:'Inter',size:9},
+                  boxWidth:7,padding:8,usePointStyle:true}
+        },
+        tooltip:{callbacks:{
+          label: c=>' '+c.label+': '+c.parsed.toLocaleString()+' cấu kiện'
+        }}
+      }
+    }
+  });
+}
+
+// Chart 3: Bar tiến độ IMPORT / EXPORT / PENDING — số lượng
+function drawStage(k){
+  killChart('stage');
+  const ctx = $('cStage').getContext('2d');
+  let labels = ['IMPORT','EXPORT','PENDING'];
+  let values = [k.imported||0, k.exported||0, k.pending||0];
+  let colors = ['rgba(0,230,118,.85)','rgba(0,184,255,.85)','rgba(245,197,66,.85)'];
+
+  if (_currentModule === 'painting' || _currentModule === 'warehouse') {
+    const counts = { IMPORT: 0, BLASTING: 0, EXPORT: 0, PENDING: 0, PACKING: 0 };
+    FIL.forEach(r => {
+      const st = r.STATUS || 'PENDING';
+      if (counts[st] !== undefined) {
+        counts[st]++;
+      }
+    });
+    const expLabel = _currentModule === 'painting' ? 'Painting' : 'Galvanized';
+    labels = ['Nhận hàng', 'Blasting', expLabel, 'Chưa xử lý'];
+    values = [counts.IMPORT, counts.BLASTING, counts.EXPORT + counts.PACKING, counts.PENDING];
+    colors = ['rgba(0,230,118,.85)', 'rgba(245,197,66,.85)', 'rgba(0,184,255,.85)', 'rgba(255,71,87,.85)'];
+  }
+
+  const maxV = Math.max(...values) || 1;
+
+  // Plugin: hiển thị số trên đỉnh mỗi cột
+  const stageLabels = {
+    id:'stageLabels',
+    afterDatasetsDraw(chart){
+      const {ctx:cx, data} = chart;
+      cx.save();
+      cx.font = 'bold 13px Inter, Arial, sans-serif';
+      cx.textAlign = 'center';
+      cx.textBaseline = 'bottom';
+      chart.getDatasetMeta(0).data.forEach((bar,i)=>{
+        const val = data.datasets[0].data[i];
+        if(val == null) return;
+        const tw = cx.measureText(String(val)).width;
+        cx.fillStyle = 'rgba(20,30,60,.55)';
+        cx.fillRect(bar.x - tw/2 - 5, bar.y - 22, tw + 10, 18);
+        cx.fillStyle = '#fff';
+        cx.fillText(String(val), bar.x, bar.y - 6);
+      });
+      cx.restore();
+    }
+  };
+
+  CH['stage'] = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        data: values,
+        backgroundColor: colors,
+        borderColor: colors.map(c=>c.replace('.85','1')),
+        borderWidth:1.5, borderRadius:6,
+        barPercentage:.5
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      layout:{ padding:{ top:30, right:8, bottom:4, left:4 } },
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          label: c=>' '+c.parsed.y.toLocaleString()+' cấu kiện'
+        }}
+      },
+      scales:{
+        x:{
+          ticks:{color:'#dde3f0', font:{size:12, weight:'700'}},
+          grid:{display:false}
+        },
+        y:{
+          min:0,
+          suggestedMax: maxV * 1.3,
+          ticks:{color:TK, font:{size:10}, precision:0},
+          grid:{color:GR}
+        }
+      }
+    },
+    plugins:[stageLabels]
+  });
+}
+
+// ── TABLE ─────────────────────────────────────────────
+function renderTable(rows){
+  ALL=rows;FIL=[...rows];page=1;SELECTED.clear();updateSelBadge();
+  if(!rows.length){
+    COLS=[];$('tHead').innerHTML='<th style="padding:12px;color:var(--tx3)">Chưa có dữ liệu — nhấn Upload Excel để bắt đầu</th>';
+    $('tBody').innerHTML='';$('pagination').innerHTML='';txt('tblCount','0 dòng');return;
+  }
+
+  // v2.5 FIX: dùng MODULE_CFG.cols làm nguồn sự thật — không phụ thuộc Object.keys(rows[0])
+  // Chỉ giữ cột thực sự có trong rows[0] (tránh lỗi khi bảng DB thiếu cột)
+  const cfg    = MODULE_CFG[_currentModule] || MODULE_CFG.warehouse;
+  const rowKeys = new Set(Object.keys(rows[0]));
+  COLS = cfg.cols
+    .filter(c => c !== '_cb')                  // bỏ placeholder checkbox
+    .filter(c => !HIDDEN.has(c))               // bỏ cột ẩn hệ thống
+    .filter(c => rowKeys.has(c)                // cột phải tồn tại trong data
+              || COL_LABEL[c] !== undefined);   // hoặc đã khai báo label (sẽ hiện —)
+
+  $('tHead').innerHTML=
+    '<th class="td-chk no-sort"><input type="checkbox" id="chkAll" onchange="toggleAllChk(this)"/></th>'+
+    '<th class="td-no no-sort">NO</th>'+
+    COLS.map((c,i)=>`<th onclick="doSort(${i})" id="H${i}">${getColumnLabel(c)}</th>`).join('');
+  drawPage();
+}
+function drawPage(){
+  const s=(page-1)*PER,rows=FIL.slice(s,s+PER);
+  txt('tblCount',FIL.length.toLocaleString()+' / '+ALL.length.toLocaleString()+' dòng');
+  $('tBody').innerHTML=rows.map((row,i)=>{
+    const globalIdx=ALL.indexOf(row);
+    const checked=SELECTED.has(globalIdx);
+    const qrId=row['__qr_id__']||row['qr_id']||row['qr_id']||'';
+    // v2.5: dùng ?? '' để xử lý cột không tồn tại trong bảng (trả về undefined → hiện —)
+    const cells=COLS.map(col=>{
+      const v=row[col]??'';
+      const sv=_esc(v);
+      // STATUS badge
+      if(col==='STATUS'){
+        let displayVal = sv || 'PENDING';
+        let cl = 'st-P';
+        if(v === 'IMPORT') {
+          displayVal = 'Nhận hàng';
+          cl = 'st-I';
+        } else if(v === 'BLASTING') {
+          displayVal = 'Blasting';
+          cl = 'st-B';
+        } else if(v === 'EXPORT') {
+          displayVal = (_currentModule === 'painting' ? 'Painting' : (_currentModule === 'warehouse' ? 'Galvanized' : 'EXPORT'));
+          cl = 'st-E';
+        } else if(v === 'PACKING') {
+          displayVal = 'Packing';
+          cl = 'st-PK';
+        } else if(v === 'DONE') {
+          displayVal = 'DONE';
+          cl = 'st-X';
+        }
+        return`<td><span class="st ${cl}">${displayVal}</span></td>`;
+      }
+      // QR link
+      if(col==='QR_URL'){if(!v||v.endsWith('/'))return'<td style="color:var(--tx3)">—</td>';return`<td><button class="qr-link" onclick="event.stopPropagation();openQRPreview(ALL[${globalIdx}])">⬛ QR</button></td>`;}
+      // Project tag
+      if(col==='PROJECT')return`<td><span class="tag-p">${sv||'—'}</span></td>`;
+      // Date cols
+      if(DATE_COLS.has(col)&&v)return`<td class="td-stage">${sv}</td>`;
+      // Number cols
+      if(NUM_C.has(col.toUpperCase()))return`<td class="td-num">${sv||'—'}</td>`;
+
+      // ── QC status badge (v2.4) ──
+      if(col==='qc_status'){
+        if(!v)return`<td><span class="qc-pending">PENDING</span></td>`;
+        const cls=v==='PASS'?'qc-pass':v==='FAIL'?'qc-fail':'qc-pending';
+        const canEdit=hasPerm('edit_qc');
+        const btn=canEdit?` <button onclick="event.stopPropagation();openQcModal('${_esc(qrId)}','${sv}',${JSON.stringify(row['qc_note']||'')})" style="background:none;border:none;color:var(--tx3);cursor:pointer;font-size:11px" title="Cập nhật QC">✏️</button>`:'';
+        return`<td><span class="${cls}">${sv}</span>${btn}</td>`;
+      }
+
+      // ── Progress bar (v2.4) ──
+      if(col==='progress_pct'){
+        const pct=Math.round(parseFloat(v)||0);
+        const fillCls=pct>=100?'':pct<50?'warn':'late';
+        const canEdit=hasPerm('edit_production');
+        const btn=canEdit?` <button onclick="event.stopPropagation();openProdModal('${_esc(qrId)}',ALL[${globalIdx}])" style="background:none;border:none;color:var(--tx3);cursor:pointer;font-size:11px" title="Cập nhật SX">✏️</button>`:'';
+        return`<td><div class="prog-wrap"><div class="prog-bar"><div class="prog-fill ${fillCls}" style="width:${pct}%"></div></div><span class="prog-pct">${pct}%</span></div>${btn}</td>`;
+      }
+
+      // ── prod_stage (v2.4) ──
+      if(col==='prod_stage'){
+        if(!v)return`<td style="color:var(--tx3)">—</td>`;
+        return`<td><span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(0,255,136,.12);color:var(--green);border:1px solid rgba(0,255,136,.25)">${sv}</span></td>`;
+      }
+
+      // ── Công đoạn chi tiết: Start / Fit-up / Welding / Shop Out (v2.4.1) ──
+      if(col==='date_start'||col==='date_fitup'||col==='date_welding'||col==='date_shop_out'){
+        if(!v) return`<td><span style="display:inline-block;padding:2px 8px;border-radius:4px;
+          font-size:11px;font-weight:700;background:rgba(255,255,255,.05);
+          color:var(--tx3);border:1px solid var(--border)">—</span></td>`;
+        return`<td><span style="display:inline-block;padding:2px 8px;border-radius:4px;
+          font-size:11px;font-weight:700;background:rgba(0,212,255,.12);
+          color:var(--cyan);border:1px solid rgba(0,212,255,.3)">${sv}</span></td>`;
+      }
+
+      // ── Painting: color_code badge (v2.5) ──
+      if(col==='color_code'){
+        const canEdit = hasPerm('edit_painting');
+        const btn = canEdit?` <button onclick="event.stopPropagation();openPaintModal('${_esc(qrId)}',ALL[${globalIdx}])" style="background:none;border:none;color:var(--tx3);cursor:pointer;font-size:11px" title="Cập nhật sơn">✏️</button>`:'';
+        if(!v) return`<td><span style="color:var(--tx3);font-size:11px">—</span>${btn}</td>`;
+        return`<td><span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(255,159,28,.15);color:#FF9F1C;border:1px solid rgba(255,159,28,.3)">${sv}</span>${btn}</td>`;
+      }
+
+      if(!v)return`<td style="color:var(--tx3)">—</td>`;
+      return`<td title="${sv}">${sv}</td>`;
+    });
+    return`<tr class="${checked?'selected':''}" data-gidx="${globalIdx}" onclick="rowClick(event,${globalIdx})" ondblclick="rowDblClick(event,${globalIdx})">
+      <td class="td-chk"><input type="checkbox" ${checked?'checked':''} onclick="event.stopPropagation();toggleRowChk(${globalIdx},this)"/></td>
+      <td class="td-no">${s+i+1}</td>${cells.join('')}</tr>`;
+  }).join('');
+  drawPag();
+}
+function drawPag(){
+  const tot=FIL.length,pages=Math.ceil(tot/PER);
+  if(pages<=1){$('pagination').innerHTML=`<div class="pg-info">Hiển thị ${tot} dòng</div><div></div>`;return;}
+  let h=`<div class="pg-info">Tổng: ${tot.toLocaleString()} dòng — Trang ${page}/${pages}</div><div class="pg-btns">`;
+  h+=pgB('‹',page-1,page===1);
+  const lo=Math.max(1,page-2),hi=Math.min(pages,page+2);
+  if(lo>1){h+=pgB(1,1);if(lo>2)h+=`<span style="color:var(--tx3);padding:0 3px">…</span>`;}
+  for(let p=lo;p<=hi;p++)h+=pgB(p,p,false,p===page);
+  if(hi<pages){if(hi<pages-1)h+=`<span style="color:var(--tx3);padding:0 3px">…</span>`;h+=pgB(pages,pages);}
+  h+=pgB('›',page+1,page===pages);
+  $('pagination').innerHTML=h+'</div>';
+}
+function pgB(l,p,dis=false,on=false){return`<button class="pg-btn${on?' act':''}" onclick="goPg(${p})"${dis?' disabled':''}>${l}</button>`;}
+function goPg(p){const t=Math.ceil(FIL.length/PER);if(p<1||p>t)return;page=p;drawPage();}
+
+// ── CHECKBOX / SELECTION ──────────────────────────────
+function rowClick(e,idx){
+  if(e.target.tagName==='INPUT'||e.target.tagName==='A'||e.target.tagName==='BUTTON')return;
+  // 1 click = CHỌN dòng (để dùng công cụ hàng loạt). Kích đúp = sửa riêng (xem rowDblClick).
+  if(SELECTED.has(idx))SELECTED.delete(idx);else SELECTED.add(idx);
+  updateSelBadge();drawPage();
+}
+function rowDblClick(e,idx){
+  // Kích đúp 1 dòng (khi đang bật Sửa) → mở form sửa riêng dòng đó
+  if(!EDIT_MODE) return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='A'||e.target.tagName==='BUTTON')return;
+  openEditModal(idx);
+}
+function toggleRowChk(idx,el){
+  if(el.checked)SELECTED.add(idx);else SELECTED.delete(idx);
+  updateSelBadge();
+}
+function toggleAllChk(el){
+  if(el.checked)FIL.forEach(r=>{const i=ALL.indexOf(r);if(i>=0)SELECTED.add(i);});
+  else SELECTED.clear();
+  updateSelBadge();drawPage();
+}
+function selectAll(){FIL.forEach(r=>{const i=ALL.indexOf(r);if(i>=0)SELECTED.add(i);});updateSelBadge();drawPage();}
+function clearSel(){SELECTED.clear();updateSelBadge();drawPage();if($('chkAll'))$('chkAll').checked=false;}
+function updateSelBadge(){
+  const n=SELECTED.size;
+  const b=$('selBadge');
+  if(n>0){b.classList.add('show');b.childNodes[0].textContent=n+' đã chọn ';}
+  else b.classList.remove('show');
+  // Công cụ hàng loạt chỉ hiện khi có dòng được chọn (giống V20)
+  const st=$('selTools'); if(st) st.style.display = n>0 ? '' : 'none';
+}
+function getSelectedRows(){return [...SELECTED].map(i=>ALL[i]).filter(Boolean);}
+
+function exportSelectedExcel(){
+  const rows=getSelectedRows();
+  if(!rows.length){toast('Chưa chọn dòng nào.');return;}
+  // Build CSV-based export (client side) — KHÔNG xuất cột QR_URL (bảo mật link)
+  const cols=Object.keys(rows[0]).filter(c=>!HIDDEN.has(c) && c!=='QR_URL');
+  const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv=[cols.map(esc).join(','),...rows.map(r=>cols.map(c=>esc(r[c])).join(','))].join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download='Selected_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  toast('Đã xuất '+rows.length+' dòng.','ok');
+}
+
+
+// ── BIÊN BẢN BÀN GIAO ────────────────────────────────
+async function exportHandover(){
+  if(_currentModule !== 'handover'){toast('Chỉ lập biên bản bàn giao trong phân hệ Bàn giao.','err');return;}
+  const rows=getSelectedRows();
+  if(!rows.length){toast('Chưa chọn cấu kiện nào để lập biên bản.','err');return;}
+  const qr_ids=rows.map(r=>(r.PROJECT&&r.ITEM)?(r.PROJECT+'/'+r.ITEM):'').filter(Boolean);
+  if(!qr_ids.length){toast('Các dòng đã chọn thiếu mã cấu kiện.','err');return;}
+  toast('Đang lập biên bản bàn giao...');
+  try{
+    const r=await fetch('/api/handover/create',{
+      method:'POST',
+      headers:{'X-Auth-Token':getToken(),'Content-Type':'application/json'},
+      body:JSON.stringify({qr_ids})
+    });
+    const d=await r.json();
+    if(!r.ok){toast('✗ '+(d.detail||'Lỗi tạo biên bản'),'err');return;}
+    toast('✓ Đã tạo '+d.handover_no+' ('+d.count+' cấu kiện). Đang tải file...','ok');
+    // Tải file .xlsx biên bản (có QR xác nhận)
+    const fr=await fetch(d.download,{headers:{'X-Auth-Token':getToken()}});
+    const blob=await fr.blob();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=d.handover_no+'.xlsx'; a.click();
+    URL.revokeObjectURL(a.href);
+  }catch(e){toast('✗ '+e.message,'err');}
+}
+
+// ── EDIT MODE (sửa chi tiết) — bật Edit rồi CLICK DÒNG để mở form (giống V20) ──
+let EDIT_MODE=false;
+let _editGidx=null;
+// Field form → cột dashboard / trường DB. PROJECT, ITEM, Q'TY bị KHÓA.
+const EDIT_FORM=[
+  ['ef-customer','CUSTOMER','customer'],
+  ['ef-shipment','SHIPMENT','shipment'],
+  ['ef-weight','WEIGHT','weight'],
+  ['ef-unit','UNIT','unit'],
+  ['ef-size','SIZE','size'],
+  ['ef-material','MATERIAL','material'],
+  ['ef-dwg','DWG','dwg'],
+  ['ef-import','IMPORT','import_date'],
+  ['ef-blasting','blasting_date','blasting_date'],
+  ['ef-export','EXPORT','export_date'],
+  ['ef-packing','Packing No','packing_no'],
+  ['ef-delivery','Delivery','delivery'],
+  ['ef-remark','Remark','description'],
+];
+function toggleEditMode(){
+  if(!hasPerm('edit')){toast('Bạn không có quyền sửa.','err');return;}
+  EDIT_MODE=!EDIT_MODE;
+  const sec=document.getElementById('tablesec'), btn=$('btnEditMode');
+  sec.classList.toggle('editing',EDIT_MODE);
+  btn.classList.toggle('on',EDIT_MODE);
+  btn.textContent=EDIT_MODE?'✏️ Đang sửa':'✏️ Sửa';
+  if(!EDIT_MODE){ closeEditModal(); }
+  toast(EDIT_MODE
+    ? 'Chế độ SỬA bật — CHỌN dòng để sửa hàng loạt, hoặc KÍCH ĐÚP 1 dòng để sửa riêng.'
+    : 'Đã tắt chế độ sửa.');
+}
+function openEditModal(gidx){
+  if(!hasPerm('edit')){toast('Bạn không có quyền sửa.','err');return;}
+  const row=ALL[gidx]; if(!row) return;
+  _editGidx=gidx;
+  $('ef-project').value=row.PROJECT||'';
+  $('ef-item').value=row.ITEM||'';
+  $('ef-qty').value=row["Q'TY"]??1;
+  EDIT_FORM.forEach(([id,col])=>{ const el=$(id); if(el) el.value=(row[col]??''); });
+
+  const showDeliveryPacking = _currentModule !== 'warehouse';
+  const elDel = $('ef-delivery')?.closest('.edit-field');
+  const elPack = $('ef-packing')?.closest('.edit-field');
+  if (elDel) elDel.style.display = showDeliveryPacking ? '' : 'none';
+  if (elPack) elPack.style.display = showDeliveryPacking ? '' : 'none';
+  // Blasting chỉ áp dụng cho Painting và Galvanized (work flow Nhận hàng→Blasting→...)
+  const elBla = $('ef-blasting')?.closest('.edit-field');
+  if (elBla) elBla.style.display = (_currentModule === 'painting' || _currentModule === 'warehouse') ? '' : 'none';
+
+  $('ef-msg').textContent='';
+  $('edit-overlay').classList.add('show');
+}
+function closeEditModal(){ _editGidx=null; $('edit-overlay').classList.remove('show'); }
+async function saveEditModal(){
+  if(_editGidx===null) return;
+  const row=ALL[_editGidx]; if(!row){closeEditModal();return;}
+  const qr=row.PROJECT+'/'+row.ITEM;
+  // Gom các trường đã đổi so với giá trị hiện tại
+  const fields={};
+  EDIT_FORM.forEach(([id,col,dbf])=>{
+    const v=($(id).value??'').trim();
+    if(String(row[col]??'')!==v) fields[dbf]=v;
+  });
+  if(Object.keys(fields).length===0){ closeEditModal(); toast('Không có thay đổi.'); return; }
+  const btn=$('ef-save'); btn.disabled=true; btn.textContent='⏳ Đang lưu...';
+  try{
+    const r=await fetch('/api/items/'+encodeURIComponent(row.PROJECT)+'/'+encodeURIComponent(row.ITEM),{
+      method:'PATCH',
+      headers:{'X-Auth-Token':getToken(),'Content-Type':'application/json'},
+      body:JSON.stringify({module: _currentModule, fields})
+    });
+    const d=await r.json();
+    if(r.ok){
+      toast('✓ Đã lưu thay đổi.','ok');
+      closeEditModal();
+      patchRow(qr);   // cập nhật đúng dòng (giống realtime), không reload toàn bộ
+    }else{
+      $('ef-msg').style.color='#ff4757'; $('ef-msg').textContent='✗ '+(d.detail||'Lỗi sửa');
+    }
+  }catch(e){ $('ef-msg').style.color='#ff4757'; $('ef-msg').textContent='✗ '+e.message; }
+  finally{ btn.disabled=false; btn.textContent='💾 Lưu thay đổi'; }
+}
+// onCellClick giữ lại nhưng vô hiệu (đã chuyển sang form modal)
+function onCellClick(e){ /* edit theo dòng — xử lý ở rowDblClick */ }
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if($('edit-overlay')?.classList.contains('show')) closeEditModal();
+    if($('edit-overlay-bulk')?.classList.contains('show')) closeBulkEdit();
+  }
+});
+
+// ── SỬA HÀNG LOẠT (các dòng đã chọn) ──────────────────
+const BULK_FORM=[
+  ['be-customer','customer'],['be-shipment','shipment'],
+  ['be-import','import_date'],['be-blasting','blasting_date'],['be-export','export_date'],
+  ['be-packing','packing_no'],['be-delivery','delivery'],
+  ['be-material','material'],['be-dwg','dwg'],
+];
+function bulkEdit(){
+  if(!hasPerm('edit')){toast('Bạn không có quyền sửa.','err');return;}
+  const rows=getSelectedRows();
+  if(!rows.length){toast('Chưa chọn dòng nào.','err');return;}
+  $('be-count').textContent=rows.length;
+  BULK_FORM.forEach(([id])=>{ const el=$(id); if(el) el.value=''; });
+
+  const showDeliveryPacking = _currentModule !== 'warehouse';
+  const elDel = $('be-delivery')?.closest('.edit-field');
+  const elPack = $('be-packing')?.closest('.edit-field');
+  if (elDel) elDel.style.display = showDeliveryPacking ? '' : 'none';
+  if (elPack) elPack.style.display = showDeliveryPacking ? '' : 'none';
+  // Blasting chỉ áp dụng cho Painting và Galvanized (work flow Nhận hàng→Blasting→...)
+  const elBla = $('be-blasting')?.closest('.edit-field');
+  if (elBla) elBla.style.display = (_currentModule === 'painting' || _currentModule === 'warehouse') ? '' : 'none';
+
+  $('be-msg').textContent='';
+  $('edit-overlay-bulk').classList.add('show');
+}
+function closeBulkEdit(){ $('edit-overlay-bulk').classList.remove('show'); }
+async function doBulkEdit(){
+  const rows=getSelectedRows();
+  if(!rows.length){closeBulkEdit();return;}
+  const fields={};
+  BULK_FORM.forEach(([id,dbf])=>{ const v=($(id).value??'').trim(); if(v!=='') fields[dbf]=v; });
+  if(Object.keys(fields).length===0){toast('Chưa nhập ô nào để áp.','err');return;}
+  const btn=$('be-save'); btn.disabled=true;
+  let ok=0,fail=0;
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i]; const qr=encodeURIComponent(r.PROJECT)+'/'+encodeURIComponent(r.ITEM);
+    btn.textContent=`⏳ ${i+1}/${rows.length}...`;
+    try{
+      const res=await fetch('/api/items/'+qr,{
+        method:'PATCH',headers:{'X-Auth-Token':getToken(),'Content-Type':'application/json'},
+        body:JSON.stringify({module: _currentModule, fields})
+      });
+      if(res.ok){ ok++; } else { fail++; }
+    }catch(e){ fail++; }
+  }
+  btn.disabled=false; btn.textContent='💾 Áp cho tất cả';
+  $('be-msg').style.color=fail?'#ff4757':'#00e676';
+  $('be-msg').textContent = fail ? `✓ ${ok} thành công · ✗ ${fail} lỗi` : `✓ Đã cập nhật ${ok} dòng.`;
+  toast(`Sửa hàng loạt: ${ok} dòng OK`+(fail?`, ${fail} lỗi`:''), fail?'err':'ok');
+  setTimeout(()=>{ closeBulkEdit(); loadDataSilent(); }, 900);
+}
+
+// ── XÓA CẤU KIỆN ĐÃ CHỌN ──────────────────────────────
+async function deleteSelected(){
+  if(!hasPerm('delete')){toast('Bạn không có quyền xóa.','err');return;}
+  const rows=getSelectedRows();
+  if(!rows.length){toast('Chưa chọn cấu kiện nào để xóa.','err');return;}
+  if(!confirm('Xóa '+rows.length+' cấu kiện đã chọn?\nHành động này được LƯU VẾT và không thể hoàn tác.'))return;
+  const qr_ids=rows.map(r=>(r.PROJECT&&r.ITEM)?(r.PROJECT+'/'+r.ITEM):'').filter(Boolean);
+  try{
+    const r=await fetch('/api/items/delete',{
+      method:'POST',
+      headers:{'X-Auth-Token':getToken(),'Content-Type':'application/json'},
+      body:JSON.stringify({module: _currentModule, qr_ids})
+    });
+    const d=await r.json();
+    if(r.ok){ toast('✓ Đã xóa '+d.deleted+' cấu kiện.','ok'); clearSel(); loadData(); }
+    else toast('✗ '+(d.detail||'Lỗi xóa'),'err');
+  }catch(e){ toast('✗ '+e.message,'err'); }
+}
+
+// ── NHẬT KÝ LƯU VẾT ───────────────────────────────────
+function openAudit(){
+  if(!isAdmin()){toast('Chỉ admin xem nhật ký.','err');return;}
+  $('audit-modal').classList.add('show'); loadAudit();
+}
+function closeAudit(){$('audit-modal').classList.remove('show');}
+async function loadAudit(){
+  $('auditBody').innerHTML='<div style="font-size:11px;color:#7a85a3">Đang tải...</div>';
+  try{
+    const r=await fetch('/api/audit?limit=200',{headers:{'X-Auth-Token':getToken()}});
+    const list=await r.json();
+    if(!Array.isArray(list)||!list.length){$('auditBody').innerHTML='<div style="font-size:11px;color:#7a85a3">Chưa có nhật ký.</div>';return;}
+    const ACT={edit_item:'✏️ Sửa',delete_items:'🗑 Xóa dòng',delete_project:'🗑 Xóa dự án',
+      upload_project:'📤 Upload',merge_upload:'📤 Trộn upload',merge_overwrite:'⚠️ Ghi đè (duyệt)',
+      reset_password:'🔑 Đặt lại MK',create_handover:'📋 Lập BB',confirm_handover:'✓ Bàn giao'};
+    $('auditBody').innerHTML='<table class="audit-tbl"><thead><tr><th>Thời gian</th><th>Người</th><th>Hành động</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead><tbody>'+
+      list.map(a=>`<tr><td>${_esc(a.ts||'')}</td><td>${_esc(a.username||'')}</td><td>${ACT[a.action]||_esc(a.action)}</td><td>${_esc(a.target||'')}</td><td>${_esc(a.detail||'')}</td></tr>`).join('')+
+      '</tbody></table>';
+  }catch(e){$('auditBody').innerHTML='<div style="color:#ff4757;font-size:11px">Lỗi: '+e.message+'</div>';}
+}
+
+// ── SEARCH & SORT ────────────────────────────────────
+function searchTbl(){
+  const q=$('tblSearch').value.toLowerCase().trim();
+  FIL=q?ALL.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(q))):[...ALL];
+  page=1;drawPage();
+}
+function doSort(i){
+  const c=COLS[i];if(!c)return;
+  if(sortCol===c)sortDir*=-1;else{sortCol=c;sortDir=1;}
+  document.querySelectorAll('#tHead th').forEach((th,idx)=>{
+    th.classList.remove('asc','desc');if(idx===i+2)th.classList.add(sortDir===1?'asc':'desc');
+  });
+  FIL.sort((a,b)=>{const va=a[c]??'',vb=b[c]??'';const na=parseFloat(va),nb=parseFloat(vb);
+    if(!isNaN(na)&&!isNaN(nb))return(na-nb)*sortDir;return String(va).localeCompare(String(vb),'vi')*sortDir;});
+  page=1;drawPage();
+}
+
+// ── CSV ───────────────────────────────────────────────
+function csvExport(){
+  if(!FIL.length){toast('Không có dữ liệu.');return;}
+  // KHÔNG xuất cột QR_URL (bảo mật link tunnel)
+  const cols=Object.keys(FIL[0]).filter(c=>!HIDDEN.has(c) && c!=='QR_URL');
+  const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv=[cols.map(esc).join(','),...FIL.map(r=>cols.map(c=>esc(r[c])).join(','))].join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download='QR_Dashboard_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+
+// ── UPLOAD MODAL ──────────────────────────────────────
+let umFiles=[];
+function openUpload(){
+  umFiles=[];$('umFileList').innerHTML='';$('umProjName').value='';
+  $('umProg').style.display='none';$('umBar').style.width='0';
+  $('upload-modal').classList.add('show');
+}
+function closeUpload(){$('upload-modal').classList.remove('show');}
+function umDragOver(e){e.preventDefault();$('umZone').classList.add('drag');}
+function umDragLeave(){$('umZone').classList.remove('drag');}
+function umDrop(e){e.preventDefault();$('umZone').classList.remove('drag');umAddFiles(e.dataTransfer.files);}
+function umAddFiles(files){
+  for(const f of files)if(f.name.endsWith('.xlsx')&&!umFiles.find(x=>x.name===f.name))umFiles.push(f);
+  renderUmList();
+}
+function renderUmList(){
+  $('umFileList').innerHTML=umFiles.length?umFiles.map((f,i)=>`
+    <div class="um-file-item">
+      <span class="um-file-name">📄 ${_esc(f.name)}</span>
+      <span class="um-file-size">${(f.size/1024).toFixed(1)} KB</span>
+      <button class="um-file-rm" onclick="umRemove(${i})">✕</button>
+    </div>`).join(''):'';}
+function umRemove(i){umFiles.splice(i,1);renderUmList();}
+let cfQueue=[], cfCurrent=null;
+async function doUpload(){
+  if(!umFiles.length){toast('Chưa chọn file.');return;}
+  const name=$('umProjName').value.trim();
+  if(!name){
+    toast('Vui lòng chọn tên dự án.','err');
+    $('umProjName').focus();
+    return;
+  }
+  $('umProg').style.display='block';
+  let done=0,results=[];cfQueue=[];
+  const forceReplace = $('umForceReplace') && $('umForceReplace').checked;
+  for(const file of umFiles){
+    $('umTxt').textContent='Đang upload: '+file.name+'...';
+    $('umBar').style.width=(done/umFiles.length*80)+'%';
+    const fd=new FormData();fd.append('file',file);
+    fd.append('project_name',name);
+    fd.append('module_name', _currentModule);
+    if(forceReplace) fd.append('force_replace', 'true');
+    try{
+      const res=await fetch('/api/upload',{method:'POST',body:fd,headers:{'X-Auth-Token':getToken()}});
+      const data=await res.json();
+      if(!res.ok){results.push(`✗ ${file.name}: ${data.detail||'Lỗi'}`);}
+      else if(data.status==='needs_approval'){
+        cfQueue.push({project:data.project,token:data.token,conflicts:data.conflicts||[]});
+        results.push(`⚠️ ${data.project}: +${data.added||0} dòng, điền ${data.filled||0} ô · ${data.conflict_count||0} ô CẦN DUYỆT`);
+      }else if(data.status==='ok_with_note'){
+        results.push(`✓ ${data.project}: +${data.added||0} dòng, điền ${data.filled||0} ô (${data.conflict_count||0} ô xung đột giữ nguyên)`);
+      }else{
+        const extra=(data.added!=null)?` (+${data.added} dòng, điền ${data.filled||0} ô)`:'';
+        results.push(`✓ ${data.project}: ${data.rows||0} dòng${extra}`);
+      }
+    }catch(e){results.push(`✗ ${file.name}: ${e.message}`);}
+    done++;
+  }
+  $('umBar').style.width='100%';
+  $('umTxt').textContent=results.join(' | ');
+  toast(results[0], results[0].startsWith('✗')?'err':'');
+  // Có dự án cần duyệt ghi đè → mở bảng duyệt; nếu không → tải lại như cũ.
+  if(cfQueue.length){ setTimeout(showNextConflict, 900); }
+  else { setTimeout(()=>{closeUpload();location.reload();},1800); }
+}
+
+// ── DUYỆT GHI ĐÈ KHI UPLOAD LẠI ───────────────────────────
+function cfEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+function showNextConflict(){
+  if(!cfQueue.length){ closeUpload(); location.reload(); return; }
+  cfCurrent=cfQueue.shift();
+  const {project,conflicts}=cfCurrent;
+  $('cfTitle').textContent='⚠️ Duyệt ghi đè — '+project;
+  $('cfSub').textContent=conflicts.length+' ô có giá trị KHÁC file gốc. Tick ô muốn GHI ĐÈ bằng giá trị mới; ô không tick sẽ GIỮ NGUYÊN giá trị gốc.';
+  $('cfAll').checked=false;
+  const th='padding:8px 10px;text-align:left;position:sticky;top:0;background:var(--bg3,#262c3d);border-bottom:1px solid var(--bd,#333a4d)';
+  let h=`<thead><tr><th style="${th}">#</th><th style="${th}">Mã cấu kiện</th><th style="${th}">Cột</th><th style="${th}">Giá trị gốc</th><th style="${th}">Giá trị mới</th><th style="${th};text-align:center">Ghi đè?</th></tr></thead><tbody>`;
+  conflicts.forEach((c,i)=>{
+    const td='padding:7px 10px;border-bottom:1px solid var(--bd,#2a3042)';
+    h+=`<tr><td style="${td}">${i+1}</td><td style="${td}">${cfEsc(c.qr_id)}</td><td style="${td}">${cfEsc(c.col)}</td>`
+      +`<td style="${td};color:#ff8f8f">${cfEsc(c.old)}</td><td style="${td};color:#7ddc8f">${cfEsc(c.new)}</td>`
+      +`<td style="${td};text-align:center"><input type="checkbox" class="cfChk" data-i="${i}"></td></tr>`;
+  });
+  $('cfTable').innerHTML=h+'</tbody>';
+  $('conflict-modal').style.display='flex';
+}
+function cfToggleAll(on){document.querySelectorAll('#cfTable .cfChk').forEach(c=>c.checked=on);}
+async function cfApply(){
+  const approvals=[];
+  document.querySelectorAll('#cfTable .cfChk').forEach(chk=>{
+    if(chk.checked){const c=cfCurrent.conflicts[+chk.dataset.i];approvals.push({qr_id:c.qr_id,colkey:c.colkey});}
+  });
+  await cfSend(approvals);
+}
+function cfSkipAll(){cfSend([]);}
+async function cfSend(approvals){
+  try{
+    const r=await fetch('/api/upload/resolve',{method:'POST',
+      headers:{'X-Auth-Token':getToken(),'Content-Type':'application/json'},
+      body:JSON.stringify({token:cfCurrent.token,approvals})});
+    const d=await r.json();
+    toast(r.ok?`✓ ${cfCurrent.project}: ghi đè ${d.overwritten||0} ô, giữ ${d.skipped||0} ô`:`✗ ${d.detail||'Lỗi duyệt'}`, r.ok?'':'err');
+  }catch(e){toast('✗ '+e.message,'err');}
+  $('conflict-modal').style.display='none';
+  showNextConflict();
+}
+
+// ── SYNC MODAL ────────────────────────────────────────
+function openSync(){$('smLog').textContent='Chờ thực hiện...';$('sync-modal').classList.add('show');}
+function closeSync(){$('sync-modal').classList.remove('show');}
+
+async function syncDbToExcel(){
+  $('smLog').textContent='Đang ghi DB → Excel...';
+  try{
+    const r=await fetch('/api/sync/db-to-excel',{
+      method:'POST',
+      headers:{'X-Auth-Token':getToken()}
+    });
+    let d={};
+    try{ d=await r.json(); }catch(_){
+      const txt=await r.text().catch(()=>'');
+      $('smLog').textContent=`✗ Lỗi server (${r.status}): ${txt.slice(0,120)}`;
+      return;
+    }
+    $('smLog').textContent=r.ok
+      ? `✓ Hoàn tất: ${d.projects_updated||0} dự án, ${d.rows_written||0} dòng đã ghi.`
+      : `✗ Lỗi: ${d.detail||JSON.stringify(d)}`;
+  }catch(e){$('smLog').textContent='✗ Lỗi kết nối: '+e.message;}
+}
+
+async function syncExcelToDb(){
+  $('smLog').textContent='Đang đọc Excel → DB...';
+  try{
+    const r=await fetch('/api/sync',{method:'POST',headers:{'X-Auth-Token':getToken()}});
+    const d=await r.json();
+    $('smLog').textContent=r.ok
+      ? `✓ Đồng bộ xong: ${d.total_rows||0} dòng.`
+      : `✗ Lỗi: ${d.detail||'Unknown'}`;
+    if(r.ok) setTimeout(loadData,500);
+  }catch(e){$('smLog').textContent='✗ Lỗi kết nối: '+e.message;}
+}
+
+async function checkIntegrity(){
+  $('smLog').textContent='Đang kiểm tra toàn vẹn DB ↔ Excel...';
+  try{
+    const r=await fetch('/api/integrity',{headers:{'X-Auth-Token':getToken()}});
+    const d=await r.json();
+    if(!r.ok){$('smLog').textContent='✗ Lỗi: '+(d.detail||'Unknown');return;}
+    if(!d.out_of_sync){
+      $('smLog').textContent=`✓ Khớp hoàn toàn: ${d.projects} dự án đồng nhất DB ↔ Excel.`;
+      return;
+    }
+    const lines=d.report.filter(x=>!x.in_sync).map(x=>
+      `• ${x.project}: Excel=${x.excel}, DB=${x.db}`
+      +(x.missing_in_db.length?` · thiếu ở DB: ${x.missing_in_db.length}`:'')
+      +(x.missing_in_excel.length?` · thiếu ở Excel: ${x.missing_in_excel.length}`:''));
+    $('smLog').textContent=`⚠️ ${d.out_of_sync}/${d.projects} dự án LỆCH:\n`+lines.join('\n')
+      +`\n→ Bấm "Excel → DB" hoặc "DB → Excel" để khớp lại.`;
+  }catch(e){$('smLog').textContent='✗ Lỗi kết nối: '+e.message;}
+}
+
+// ── ACCOUNTS (admin only) ─────────────────────────────
+let PERM_KEYS=[];   // [{key,label}]
+function openAccounts(){
+  if(!isAdmin()){toast('Chỉ admin mới được quản lý tài khoản.','err');return;}
+  $('acc-modal').classList.add('show');
+  $('accMsg').textContent='';
+  loadPermKeys().then(()=>{renderNewPermChecks();onRoleChange();loadAccounts();});
+}
+function closeAccounts(){$('acc-modal').classList.remove('show');}
+
+async function loadPermKeys(){
+  if(PERM_KEYS.length) return;
+  try{ PERM_KEYS=await fetch('/api/auth/perms',{headers:{'X-Auth-Token':getToken()}}).then(r=>r.json()); }
+  catch(e){ PERM_KEYS=[]; }
+}
+function renderNewPermChecks(){
+  $('accPermChecks').innerHTML=PERM_KEYS.map(p=>
+    `<label><input type="checkbox" class="np" value="${p.key}"> ${_esc(p.label)}</label>`).join('');
+}
+function onRoleChange(){
+  // Admin: ẩn ô tick quyền (mặc định đủ quyền); User: hiện
+  $('accPermBox').style.display = ($('accRole').value==='admin') ? 'none' : '';
+}
+
+let _ACCOUNTS=[];
+async function loadAccounts(){
+  $('accList').innerHTML='<div style="font-size:11px;color:#7a85a3">Đang tải...</div>';
+  try{
+    const r=await fetch('/api/auth/accounts',{headers:{'X-Auth-Token':getToken()}});
+    if(!r.ok){throw new Error('HTTP '+r.status);}
+    _ACCOUNTS=await r.json();
+    $('accList').innerHTML=_ACCOUNTS.map((a,i)=>{
+      const me=CURRENT_USER&&a.username===CURRENT_USER.username;
+      const roleLbl=a.role==='admin'?'ADMIN':'USER';
+      const del=me?'':`<button class="acc-del" onclick="deleteAccount('${_escj(a.username)}')">Xoá</button>`;
+      const roleBtn=me?'':`<button class="acc-del" style="background:rgba(0,212,255,.12);color:#00d4ff;border-color:rgba(0,212,255,.3)" onclick="toggleRole('${_escj(a.username)}','${a.role}')">Đổi vai trò</button>`;
+      const pwBtn=`<button class="acc-del" style="background:rgba(124,77,255,.14);color:#b388ff;border-color:rgba(124,77,255,.35)" onclick="resetAccountPw('${_escj(a.username)}')">🔑 Đổi MK</button>`;
+      let permHtml;
+      if(a.role==='admin'){ permHtml='<span class="perm-chip">Toàn quyền</span>'; }
+      else{
+        const chips=(a.permissions||[]).map(p=>{const l=(PERM_KEYS.find(k=>k.key===p)||{}).label||p;return `<span class="perm-chip">${_esc(l)}</span>`;}).join('')||'<span style="font-size:10px;color:#7a85a3">chưa cấp quyền</span>';
+        permHtml=chips+` <button class="acc-del" style="background:rgba(245,197,66,.12);color:#f5c542;border-color:rgba(245,197,66,.3)" onclick="editPerms(${i})">✏️ Sửa quyền</button>`;
+      }
+      return `<div class="acc-item" style="flex-wrap:wrap">
+        <span class="au">${_esc(a.username)}${me?' <span style="font-size:10px;color:#7a85a3">(bạn)</span>':''}</span>
+        <span style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="acc-role ${a.role}">${roleLbl}</span>${roleBtn}${pwBtn}${del}</span>
+        <div id="permarea-${i}" style="flex-basis:100%;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">${permHtml}</div>
+      </div>`;
+    }).join('');
+  }catch(e){$('accList').innerHTML='<div style="font-size:11px;color:#ff4757">Lỗi tải: '+e.message+'</div>';}
+}
+
+function accMsg(msg,ok){const e=$('accMsg');e.textContent=msg;e.style.color=ok?'#00e676':'#ff4757';}
+
+async function createAccount(){
+  const u=$('accUser').value.trim(), p=$('accPass').value, role=$('accRole').value;
+  if(!u||!p){accMsg('Nhập đủ tên đăng nhập và mật khẩu.',false);return;}
+  const perms=[...document.querySelectorAll('#accPermChecks .np:checked')].map(c=>c.value);
+  try{
+    const r=await fetch('/api/auth/accounts',{
+      method:'POST',
+      headers:{'X-Auth-Token':getToken(),'Content-Type':'application/json'},
+      body:JSON.stringify({username:u,password:p,role:role,permissions:perms})
+    });
+    const d=await r.json();
+    if(r.ok){accMsg('✓ Đã tạo '+d.username+' ('+d.role+')',true);$('accUser').value='';$('accPass').value='';
+      document.querySelectorAll('#accPermChecks .np:checked').forEach(c=>c.checked=false);loadAccounts();}
+    else accMsg('✗ '+(d.detail||'Lỗi'),false);
+  }catch(e){accMsg('✗ '+e.message,false);}
+}
+
+// Admin đặt lại mật khẩu cho 1 tài khoản (không cần mật khẩu cũ)
+async function resetAccountPw(username){
+  const np=prompt('Đặt mật khẩu MỚI cho "'+username+'" (ít nhất 6 ký tự):');
+  if(np===null) return;                       // bấm Hủy
+  if((np||'').length<6){accMsg('Mật khẩu phải có ít nhất 6 ký tự.',false);return;}
+  try{
+    const r=await fetch('/api/auth/accounts/'+encodeURIComponent(username)+'/password',{
+      method:'POST',headers:{'X-Auth-Token':getToken(),'Content-Type':'application/json'},
+      body:JSON.stringify({new_password:np})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(r.ok) accMsg('✓ Đã đổi mật khẩu cho '+username+' (các phiên cũ của họ bị đăng xuất).',true);
+    else accMsg('✗ '+(d.detail||'Lỗi'),false);
+  }catch(e){accMsg('✗ '+e.message,false);}
+}
+
+// Người dùng tự đổi mật khẩu của CHÍNH MÌNH (cần mật khẩu hiện tại)
+async function changeMyPassword(){
+  const oldp=prompt('Nhập mật khẩu HIỆN TẠI:'); if(oldp===null) return;
+  const np=prompt('Nhập mật khẩu MỚI (ít nhất 6 ký tự):'); if(np===null) return;
+  if((np||'').length<6){toast('Mật khẩu mới phải có ít nhất 6 ký tự.','err');return;}
+  try{
+    const r=await fetch('/api/auth/change-password',{
+      method:'POST',headers:{'X-Auth-Token':getToken(),'Content-Type':'application/json'},
+      body:JSON.stringify({old_password:oldp,new_password:np})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(r.ok) toast('✓ Đã đổi mật khẩu.','ok');
+    else toast('✗ '+(d.detail||'Đổi mật khẩu thất bại.'),'err');
+  }catch(e){toast('✗ '+e.message,'err');}
+}
+
+// Sửa quyền bằng ô tick (inline) thay cho prompt
+function editPerms(i){
+  const a=_ACCOUNTS[i]; if(!a) return;
+  const cur=new Set(a.permissions||[]);
+  const checks=PERM_KEYS.map(p=>
+    `<label><input type="checkbox" class="ep-${i}" value="${p.key}" ${cur.has(p.key)?'checked':''}> ${_esc(p.label)}</label>`).join('');
+  $('permarea-'+i).innerHTML=
+    `<div class="perm-checks" style="flex-basis:100%">${checks}</div>`+
+    `<div style="display:flex;gap:6px;margin-top:6px">`+
+    `<button class="acc-del" style="background:rgba(0,230,118,.14);color:#00e676;border-color:rgba(0,230,118,.35)" onclick="savePerms(${i})">✓ Lưu</button>`+
+    `<button class="acc-del" onclick="loadAccounts()">✕ Hủy</button></div>`;
+}
+async function savePerms(i){
+  const a=_ACCOUNTS[i]; if(!a) return;
+  const perms=[...document.querySelectorAll('.ep-'+i+':checked')].map(c=>c.value);
+  try{
+    const r=await fetch('/api/auth/accounts/'+encodeURIComponent(a.username)+'/perms',{
+      method:'POST',headers:{'X-Auth-Token':getToken(),'Content-Type':'application/json'},
+      body:JSON.stringify({permissions:perms})
+    });
+    const d=await r.json();
+    if(r.ok){accMsg('✓ Đã cập nhật quyền '+a.username,true);loadAccounts();}
+    else accMsg('✗ '+(d.detail||'Lỗi'),false);
+  }catch(e){accMsg('✗ '+e.message,false);}
+}
+
+async function deleteAccount(username){
+  if(!confirm('Xoá tài khoản "'+username+'"?'))return;
+  try{
+    const r=await fetch('/api/auth/accounts/'+encodeURIComponent(username),{
+      method:'DELETE',headers:{'X-Auth-Token':getToken()}
+    });
+    const d=await r.json();
+    if(r.ok){accMsg('✓ Đã xoá '+username,true);loadAccounts();}
+    else accMsg('✗ '+(d.detail||'Lỗi'),false);
+  }catch(e){accMsg('✗ '+e.message,false);}
+}
+
+async function toggleRole(username,curRole){
+  const next=curRole==='admin'?'user':'admin';
+  try{
+    const r=await fetch('/api/auth/accounts/'+encodeURIComponent(username)+'/role',{
+      method:'POST',
+      headers:{'X-Auth-Token':getToken(),'Content-Type':'application/json'},
+      body:JSON.stringify({role:next})
+    });
+    const d=await r.json();
+    if(r.ok){accMsg('✓ '+username+' → '+next,true);loadAccounts();}
+    else accMsg('✗ '+(d.detail||'Lỗi'),false);
+  }catch(e){accMsg('✗ '+e.message,false);}
+}
+
+// ── HELPERS ───────────────────────────────────────────
+function $(id){return document.getElementById(id);}
+function txt(id,v){const e=$(id);if(e)e.textContent=v;}
+function fmtBig(v){if(v==null)return'—';if(v>=1000000)return(v/1000000).toFixed(1)+'M';if(v>=1000)return(v/1000).toFixed(1)+'k';return String(Math.round(v));}
+function showOv(v){const el=$('overlay');if(el)el.classList[v?'remove':'add']('h');}
+let _toastT=null;
+function toast(msg,type=''){
+  const t=$('toast');t.textContent=msg;
+  t.className='on'+(type?' '+type:'');
+  clearTimeout(_toastT);_toastT=setTimeout(()=>t.classList.remove('on'),4000);
+}
+let _dt=null;
+function autoLoad(){clearTimeout(_dt);_dt=setTimeout(loadData,350);}
+function resetFilters(){msReset();$('fFrom').value='';$('fTo').value='';loadData();}
+
+/* ══ MULTI-SELECT FILTER (tick chọn nhiều mục) ══ */
+const MS = {
+  proj:  {label:'Dự án',      opts:[], sel:new Set()},
+  cust:  {label:'Khách hàng', opts:[], sel:new Set()},
+  ship:  {label:'Shipment',   opts:[], sel:new Set()},
+  stage: {label:'Công đoạn',  sel:new Set(), opts:[
+            {v:'IMPORT',t:'📥 Nhập kho'},{v:'EXPORT',t:'📤 Xuất kho'},{v:'PENDING',t:'⏳ Chưa xử lý'}]},
+};
+function _esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+function _escj(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+function msInit(){
+  // Lấy danh sách option cho proj/cust/ship từ <select> ẩn (do template render)
+  [['proj','fProj'],['cust','fCust'],['ship','fShip']].forEach(([id,selId])=>{
+    const sel=document.getElementById(selId);
+    MS[id].opts = sel ? [...sel.options].filter(o=>o.value).map(o=>({v:o.value,t:o.value})) : [];
+  });
+  // Tiền chọn theo URL nếu có
+  const up=getParam('project'),uc=getParam('customer'),us=getParam('stage');
+  if(up) up.split(',').forEach(v=>v&&MS.proj.sel.add(v));
+  if(uc) uc.split(',').forEach(v=>v&&MS.cust.sel.add(v));
+  if(us&&us!=='ALL') us.split(',').forEach(v=>v&&MS.stage.sel.add(v.toUpperCase()));
+  ['proj','cust','ship','stage'].forEach(msRender);
+}
+function msRender(id){
+  const m=MS[id], body=document.getElementById('ms-body-'+id);
+  if(!body) return;
+  if(!m.opts.length){ body.innerHTML='<div class="ms-empty">Không có dữ liệu</div>'; }
+  else body.innerHTML = m.opts.map(o=>{
+    const ck=m.sel.has(o.v)?'checked':'';
+    return '<label class="ms-row"><input type="checkbox" '+ck+
+           ' onchange="msPick(\''+id+'\',\''+_escj(o.v)+'\',this.checked)"><span>'+_esc(o.t||o.v)+'</span></label>';
+  }).join('');
+  msLabel(id);
+}
+function msLabel(id){
+  const m=MS[id], btn=document.querySelector('#ms-'+id+' .ms-btn');
+  if(!btn) return;
+  const lbl=btn.querySelector('.ms-lbl'); const n=m.sel.size;
+  btn.classList.toggle('has', n>0);
+  let c=btn.querySelector('.ms-cnt');
+  if(n===0){ lbl.textContent=m.label; if(c)c.remove(); }
+  else if(n===1){ const v=[...m.sel][0]; const o=(m.opts||[]).find(x=>x.v===v); lbl.textContent=(o&&o.t)||v; if(c)c.remove(); }
+  else { lbl.textContent=m.label; if(!c){c=document.createElement('span');c.className='ms-cnt';btn.insertBefore(c,btn.querySelector('.ms-arr'));} c.textContent=n; }
+}
+function msPick(id,v,on){ on?MS[id].sel.add(v):MS[id].sel.delete(v); msLabel(id); }
+function msAll(id,e){ if(e)e.stopPropagation();
+  const m=MS[id];
+  if(m.sel.size>=m.opts.length){ m.sel.clear(); } else { m.opts.forEach(o=>m.sel.add(o.v)); }
+  msRender(id);
+}
+function msCloseAll(apply){
+  const had=document.querySelector('.ms-panel.open');
+  document.querySelectorAll('.ms-panel.open').forEach(p=>p.classList.remove('open'));
+  document.querySelectorAll('.ms-btn.open').forEach(b=>b.classList.remove('open'));
+  if(apply && had) loadData();   // đóng dropdown → áp dụng lọc
+}
+function msToggle(id){
+  const panel=document.querySelector('#ms-'+id+' .ms-panel');
+  const isOpen=panel.classList.contains('open');
+  msCloseAll(true);
+  if(!isOpen){ panel.classList.add('open'); document.querySelector('#ms-'+id+' .ms-btn').classList.add('open'); }
+}
+document.addEventListener('click',e=>{ if(!e.target.closest('.ms')) msCloseAll(true); });
+function msVal(id){ return [...MS[id].sel].join(','); }
+function msReset(){ ['proj','cust','ship','stage'].forEach(id=>{MS[id].sel.clear(); msRender(id);}); }
+// v2.5: rebuild opts khi đổi module → filter đúng bảng
+function msRebuild(id){
+  const selId = id==='proj'?'fProj': id==='cust'?'fCust': id==='ship'?'fShip': null;
+  if(!selId) return;
+  const sel = document.getElementById(selId);
+  if(!sel) return;
+  MS[id].opts = [...sel.options].filter(o=>o.value).map(o=>({v:o.value,t:o.value}));
+  MS[id].sel.clear();
+  msRender(id);
+}
+msInit();
+
+// Modal close on backdrop
+$('upload-modal').addEventListener('click',e=>{if(e.target===$('upload-modal'))closeUpload();});
+$('sync-modal').addEventListener('click',e=>{if(e.target===$('sync-modal'))closeSync();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeUpload();closeSync();msCloseAll(false);}});
+
+// Service Worker
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
+
+// ── LOAD SILENT (poll có thay đổi → gọi cái này, không show overlay) ──
+async function loadDataSilent(){
+  try{
+    const q=new URLSearchParams({
+      module: _currentModule,           // v2.5: query đúng bảng theo module
+      project:msVal('proj'), customer:msVal('cust'),
+      shipment:msVal('ship'), date_from:$('fFrom').value||'',
+      date_to:$('fTo').value||'',   stage:msVal('stage')||'ALL',
+    });
+    const headers={'X-Auth-Token':getToken()};
+    const d=await fetch('/api/dashboard-data?'+q,{headers}).then(r=>{
+      if(r.status===401){showLogin();throw new Error('401');}
+      if(!r.ok) throw new Error('HTTP '+r.status); return r.json();
+    });
+    if(d.detail) throw new Error(d.detail);
+    renderKPI(d.kpi);
+    renderHeader(d);
+    drawBar(d.by_project,d.kpi.weight_unit||'T');
+    drawDonut(d.by_project,d.kpi.weight_unit||'T');
+    drawStage(d.kpi);
+    renderTable(d.table);
+    $('emptyMsg').style.display=d.kpi.total===0?'flex':'none';
+    if(d.meta&&d.meta.last_sync&&d.meta.last_sync.synced_at){
+      const t=new Date(d.meta.last_sync.synced_at).toLocaleTimeString('vi-VN');
+      txt('syncTxt','Sync: '+t);
+    }
+  }catch(e){if(e.message!=='401'){toast('Lỗi poll: '+e.message,'err');}console.warn(e);}
+}
+
+// ── ADAPTIVE POLL ──────────────────────────────────────
+const POLL_FAST_MS   = 3_000;
+const POLL_IDLE_MS   = 60_000;
+const POLL_SLOW_MS   = 5 * 60_000;
+const FAST_WINDOW_MS = 30_000;   // 30s sau thay doi → FAST
+const SLOW_AFTER_MS  = 30 * 60_000; // 30 phut yên tĩnh → SLOW
+
+let _pollTimer   = null;
+let _pollInterval= POLL_IDLE_MS;
+let _pollErrors  = 0;
+let _lastChange  = Date.now();
+let _dbVersion   = 0;
+
+function _currentInterval(){
+  const idle = Date.now() - _lastChange;
+  if(idle < FAST_WINDOW_MS) return POLL_FAST_MS;
+  if(idle > SLOW_AFTER_MS)  return POLL_SLOW_MS;
+  return POLL_IDLE_MS;
+}
+
+async function pollLight(){
+  try{
+    const headers={'X-Auth-Token':getToken()};
+    const r=await fetch('/api/poll?since_version='+_dbVersion,{headers});
+    if(r.ok){
+      const d=await r.json();
+      if(d.changed){
+        _dbVersion=d.version;
+        _lastChange=Date.now();
+        await loadDataSilent();
+      }
+    }
+    _pollErrors=0;
+    // Điều chỉnh interval nếu cần đổi chế độ
+    const needed=_currentInterval();
+    if(needed!==_pollInterval){
+      _pollInterval=needed;
+      _restartPoll();
+      console.log('[Poll] -> '+needed/1000+'s interval');
+    }
+  }catch(e){
+    _pollErrors++;
+    if(_pollErrors>5){stopPoll();console.warn('[Poll] Dừng do lỗi liên tục');}
+  }
+}
+
+function _restartPoll(){
+  clearInterval(_pollTimer);
+  _pollTimer=setInterval(()=>{
+    if(!document.hidden&&getToken()) pollLight();
+  },_pollInterval);
+}
+
+function startPoll(){
+  if(_pollTimer) return;
+  _pollInterval=_currentInterval();
+  _pollTimer=setInterval(()=>{
+    if(!document.hidden&&getToken()) pollLight();
+  },_pollInterval);
+  console.log('[Poll] Bắt đầu @ '+_pollInterval/1000+'s');
+}
+
+function stopPoll(){
+  clearInterval(_pollTimer);
+  _pollTimer=null;
+}
+
+// ══ REALTIME qua SSE — server đẩy NGAY khi DB đổi (quét QR), rất nhẹ ══
+let _es          = null;   // EventSource
+let _sseOpened   = false;  // đã mở SSE lần nào chưa (để resync khi nối lại)
+let _sseSynced   = false;  // đã nhận 'connected' lần đầu chưa (mốc seq ban đầu)
+let _fallbackPoll= null;   // poll dự phòng (chỉ chạy nếu SSE đứt)
+
+// Kiểm tra nhẹ /api/poll (dùng cho dự phòng — không hiện overlay)
+async function _safetyCheck(){
+  try{
+    const r = await fetch('/api/poll?since_version='+_dbVersion,{headers:{'X-Auth-Token':getToken()}});
+    if(r.ok){
+      const d = await r.json();
+      if(d.changed){ _dbVersion = d.version; loadDataSilent(); }
+    }
+  }catch(e){}
+}
+
+// ── Áp 1 event thay đổi (giống cơ chế /api/changes của V20: vá đúng dòng) ──
+const _pendingPatch = new Set();
+let _kpiTimer = null;
+function _kpiSoon(){          // làm tươi KPI/biểu đồ êm, gộp nhiều thay đổi liên tiếp
+  clearTimeout(_kpiTimer);
+  _kpiTimer = setTimeout(()=>{ loadDataSilent(); }, 1500);
+}
+function _findRow(arr, qr){
+  return arr.findIndex(r => (r.PROJECT+'/'+r.ITEM) === qr);
+}
+async function patchRow(qr){
+  if(_pendingPatch.has(qr)) return; _pendingPatch.add(qr);
+  try{
+    const r = await fetch('/api/item?id='+encodeURIComponent(qr),{headers:{'X-Auth-Token':getToken()}});
+    if(!r.ok) return;
+    const row = await r.json();
+    let hit=false;
+    [ALL, FIL].forEach(arr=>{ const i=_findRow(arr,qr); if(i>=0){ Object.assign(arr[i], row); hit=true; } });
+    if(hit){ drawPage(); _kpiSoon(); }
+    else { _kpiSoon(); }   // dòng mới chưa có → để reload gộp đưa vào
+  }catch(e){}
+  finally{ _pendingPatch.delete(qr); }
+}
+function removeRows(ids){
+  const set=new Set(ids);
+  const keep = r => !set.has(r.PROJECT+'/'+r.ITEM);
+  ALL = ALL.filter(keep); FIL = FIL.filter(keep);
+  SELECTED.clear(); updateSelBadge(); drawPage(); _kpiSoon();
+}
+function applyChange(ev){
+  if(!ev) return;
+  // 'connected': ghi nhớ seq hiện tại của server → reconnect sau này biết đã tới đâu,
+  // nhờ vậy khi rảnh (không có thay đổi) sẽ KHÔNG tải lại gì cả.
+  if(ev.type==='connected'){
+    const srv = ev.seq||0;
+    if(!_sseSynced){ _dbVersion = Math.max(_dbVersion, srv); _sseSynced = true; } // lần đầu: init đã có dữ liệu → KHÔNG tải lại
+    else if(srv > _dbVersion){ _dbVersion = srv; loadDataSilent(); }              // nối lại & CÓ thay đổi bị lỡ → đồng bộ 1 lần
+    // else: nối lại nhưng KHÔNG có gì mới → ĐỨNG YÊN (không tải lại, không poll)
+    return;
+  }
+  if(ev.type==='ping') return;
+  if(ev.seq) _dbVersion = Math.max(_dbVersion, ev.seq);
+  if(ev.type==='item' && ev.qr_id)      patchRow(ev.qr_id);
+  else if(ev.type==='delete' && ev.ids) removeRows(ev.ids);
+  else                                  loadDataSilent();   // 'reload' (upload/sync/bàn giao)
+}
+
+function startRealtime(){
+  // Đóng kết nối cũ nếu có
+  try{ if(_es){ _es.close(); _es=null; } }catch(e){}
+  if(!('EventSource' in window)){   // trình duyệt quá cũ → dùng poll
+    startPoll();
+    return;
+  }
+  try{
+    _es = new EventSource('/api/events');   // cookie qr_token tự gửi kèm
+    _es.onopen = ()=>{
+      // KHÔNG tải lại gì ở đây. Việc đồng bộ (nếu cần) do sự kiện 'connected' quyết định
+      // dựa trên seq: chỉ tải lại khi server có thay đổi mới hơn lúc rớt. Rảnh → đứng yên.
+      _sseOpened = true;
+    };
+    _es.onmessage = (ev)=>{
+      let data; try{ data = JSON.parse(ev.data); }catch(_){ return; }
+      applyChange(data);
+    };
+    _es.onerror = ()=>{ /* EventSource tự kết nối lại (sau 5s theo retry) */ };
+  }catch(e){
+    console.warn('SSE lỗi, chuyển sang poll', e);
+    startPoll();
+    return;
+  }
+  // Khi đã có SSE: KHÔNG chạy poll nền nữa → rảnh là im hẳn.
+  if(_fallbackPoll){ clearInterval(_fallbackPoll); _fallbackPoll=null; }
+}
+
+function stopRealtime(){
+  try{ if(_es){ _es.close(); _es=null; } }catch(e){}
+  if(_fallbackPoll){ clearInterval(_fallbackPoll); _fallbackPoll=null; }
+}
+
+// Tạm dừng khi tab bị ẩn, tiếp tục + đồng bộ ngay khi quay lại
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    stopRealtime();
+    stopPoll();
+  } else {
+    _lastChange=Date.now();
+    startRealtime();
+    loadDataSilent();   // cập nhật ngay lúc quay lại tab
+  }
+});
+
+// ── PAGE INIT ─────────────────────────────────────────────
+// Server đã xác thực khi render dashboard, gọi loadData() trực tiếp.
+// loadData() tự xử lý 401 → redirect login nếu session hết hạn.
+
+// (Đã gỡ) exportQRPdf — chức năng "Xuất QR PDF" (tạo lại + tải ZIP) không còn dùng.
+
+(async function init(){
+  const okAuth = await checkAuth();   // xác thực + xác định vai trò (admin/user) → set CURRENT_USER + applyRoleUI
+  if(!okAuth) return;                 // chưa đăng nhập → đã chuyển sang /login
+  // Chống trình duyệt tự điền tên đăng nhập vào ô tìm kiếm (xoá vài lần sau khi load)
+  const _clearSearch=()=>{const sb=$('tblSearch'); if(sb && sb.value){sb.value='';}};
+  _clearSearch(); setTimeout(_clearSearch,300); setTimeout(_clearSearch,1000);
+  const tb=document.getElementById('tBody');
+  if(tb) tb.addEventListener('click', onCellClick);   // sửa ô khi ở chế độ Edit
+  await initSidebar();   // v2.4: render sidebar, activate module
+  await loadData();      // tải ngay khi mở trang → đăng nhập là có số liệu
+  startRealtime();       // SSE: quét QR xong dashboard tự cập nhật tức thì
+})();
+</script>
+
+<!-- ═══════ MODULE IN TEM QR — NHẬP KHO / XUẤT KHO ═══════ -->
+<style>
+/* ── Modal xem trước tem ─────────────────────────────────────────── */
+.qrm-overlay{position:fixed;inset:0;background:rgba(2,8,20,.82);z-index:4000;
+  display:none;align-items:center;justify-content:center;padding:16px;}
+.qrm-overlay.open{display:flex;}
+.qrm-modal{background:#0f1b2e;border:1px solid #1e3a5f;border-radius:16px;
+  padding:18px;width:100%;max-width:430px;box-shadow:0 24px 70px rgba(0,0,0,.6);}
+.qrm-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.qrm-hdr h3{font-size:14px;font-weight:800;color:#e8f1ff;margin:0;letter-spacing:.3px;}
+.qrm-close{background:none;border:none;color:#5b7299;font-size:22px;line-height:1;
+  cursor:pointer;padding:0 4px;}
+.qrm-close:hover{color:#f87171;}
+.qrm-preview{border-radius:12px;padding:14px;margin-bottom:12px;background:#0a1426;}
+.qrm-url{font-size:10px;color:#3f5575;text-align:center;margin-bottom:12px;
+  word-break:break-all;font-family:'JetBrains Mono',monospace;}
+.qrm-btns{display:flex;gap:8px;}
+.qrm-btns button{flex:1;padding:11px 8px;border-radius:9px;border:none;
+  font-size:13px;font-weight:800;cursor:pointer;transition:filter .15s;}
+.qrm-btns button:hover{filter:brightness(1.1);}
+.qrm-btn-one{background:linear-gradient(135deg,#1d4ed8,#00d4ff);color:#fff;}
+.qrm-btn-all{background:#11243f;color:#46e08f;border:1px solid #1e3a5f;}
+
+/* ── Vùng in ẩn (chỉ hiện khi in) ────────────────────────────────── */
+#qrPrintArea{display:none;}
+
+/* ── CSS in tem QR ───────────────────────────────────────────────── */
+@media print{
+  body *{visibility:hidden !important;}
+  #qrPrintArea, #qrPrintArea *{visibility:visible !important;}
+  #qrPrintArea{display:flex !important;position:fixed;inset:0;
+    flex-wrap:wrap;align-content:flex-start;align-items:flex-start;
+    gap:8px;padding:8mm;background:#fff;z-index:99999;}
+  .qrm-card{page-break-inside:avoid;break-inside:avoid;}
+  @page{margin:8mm;}
+}
+</style>
+
+<!-- ── Modal xem trước 1 tem ──────────────────────────────────────── -->
+<div class="qrm-overlay" id="qrPrintModal">
+  <div class="qrm-modal">
+    <div class="qrm-hdr">
+      <h3 id="qrm-title">Tem QR — Cấu kiện</h3>
+      <button class="qrm-close" onclick="closeQRPreview()">✕</button>
+    </div>
+    <div class="qrm-preview" id="qrm-preview"><!-- card render ở đây --></div>
+    <div class="qrm-url" id="qrm-url"></div>
+    <div class="qrm-btns">
+      <button class="qrm-btn-all" onclick="printAllQR()">🖨 In tất cả đang lọc (<span id="qrm-count">0</span>)</button>
+      <button class="qrm-btn-one" onclick="printOneQR()">🖨 In tem này</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Vùng in (đặt ngay trước </body>) ───────────────────────────── -->
+</div><!-- /#main-scroll -->
+</div><!-- /#app-body -->
+</div><!-- /#app-shell -->
+
+<!-- ══ QC MODAL ══ -->
+<div id="qc-modal">
+  <div class="qc-box">
+    <h3>🔍 Nhập kết quả QC</h3>
+    <div style="font-size:12px;color:var(--tx2);margin-bottom:14px">
+      Cấu kiện: <strong id="qc-qr-label" style="color:var(--tx1)"></strong>
+    </div>
+    <div class="prod-field">
+      <label>Kết quả kiểm tra</label>
+      <div class="qc-btn-grp">
+        <button class="pass" id="qcBtnPass" onclick="qcSelectStatus('PASS')">✅ PASS</button>
+        <button class="fail" id="qcBtnFail" onclick="qcSelectStatus('FAIL')">❌ FAIL</button>
+      </div>
+    </div>
+    <div class="prod-field">
+      <label>Ghi chú / Mô tả lỗi</label>
+      <textarea class="qc-note-input" id="qcNoteInput" placeholder="Mô tả kết quả kiểm tra, lỗi phát hiện..."></textarea>
+    </div>
+    <div class="qc-actions">
+      <button class="tbtn" onclick="closeQcModal()">Huỷ</button>
+      <button class="tbtn yellow" onclick="submitQc()">💾 Lưu kết quả QC</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAINTING MODAL ══ -->
+<div id="paint-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:900;align-items:center;justify-content:center">
+  <div class="prod-box" style="border-color:rgba(255,159,28,.3)">
+    <h3 style="color:#FF9F1C">🎨 Cập nhật thông tin sơn</h3>
+    <div style="font-size:12px;color:var(--tx2);margin-bottom:14px">
+      Cấu kiện: <strong id="paint-qr-label" style="color:var(--tx1)"></strong>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="prod-field" style="margin:0">
+        <label>Mã màu</label>
+        <input class="prod-input" id="paintColorCode" list="paint-colors-list" placeholder="RAL 5015, HB 3020..."/>
+        <datalist id="paint-colors-list"></datalist>
+      </div>
+      <div class="prod-field" style="margin:0">
+        <label>Hệ sơn</label>
+        <input class="prod-input" id="paintSystem" placeholder="Epoxy, Polyurethane..."/>
+      </div>
+      <div class="prod-field" style="margin:0">
+        <label>Ngày sơn</label>
+        <input type="date" class="prod-input" id="paintDate"/>
+      </div>
+      <div class="prod-field" style="margin:0">
+        <label>DFT (µm)</label>
+        <input class="prod-input" id="paintDFT" placeholder="250"/>
+      </div>
+    </div>
+    <div class="prod-field">
+      <label>Ghi chú</label>
+      <input class="prod-input" id="paintNote" placeholder="Ghi chú về lớp sơn..."/>
+    </div>
+    <div class="qc-actions">
+      <button class="tbtn" onclick="closePaintModal()">Huỷ</button>
+      <button class="tbtn" style="background:rgba(255,159,28,.2);color:#FF9F1C;border-color:#FF9F1C" onclick="submitPainting()">💾 Lưu thông tin sơn</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PRODUCTION MODAL ══ -->
+<div id="prod-modal">
+  <div class="prod-box">
+    <h3>🏭 Cập nhật tiến độ sản xuất</h3>
+    <div style="font-size:12px;color:var(--tx2);margin-bottom:14px">
+      Cấu kiện: <strong id="prod-qr-label" style="color:var(--tx1)"></strong>
+    </div>
+    <div class="prod-field">
+      <label>Công đoạn hiện tại</label>
+      <input class="prod-input" id="prodStageInput" list="prod-stages-list" placeholder="Cắt / Hàn / Sơn / Lắp ráp..."/>
+      <datalist id="prod-stages-list"></datalist>
+    </div>
+    <div class="prod-field">
+      <label>% Hoàn thành</label>
+      <div class="prod-range">
+        <input type="range" min="0" max="100" step="5" id="prodPctRange"
+               oninput="document.getElementById('prodPctVal').textContent=this.value+'%'"/>
+        <span id="prodPctVal">0%</span>
+      </div>
+    </div>
+    <div class="prod-field">
+      <label>Ngày kế hoạch</label>
+      <input type="date" class="prod-input" id="prodPlanDate"/>
+    </div>
+    <div class="prod-field">
+      <label>Ngày hoàn thành thực tế</label>
+      <input type="date" class="prod-input" id="prodActualDate"/>
+    </div>
+    <!-- ── Công đoạn chi tiết (v2.4.1) ── -->
+    <div style="margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--border);
+                font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+                color:var(--tx3)">Ngày hoàn thành từng công đoạn</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="prod-field" style="margin:0">
+        <label>Start</label>
+        <input type="date" class="prod-input" id="prodDateStart"/>
+      </div>
+      <div class="prod-field" style="margin:0">
+        <label>Fit-up</label>
+        <input type="date" class="prod-input" id="prodDateFitup"/>
+      </div>
+      <div class="prod-field" style="margin:0">
+        <label>Welding</label>
+        <input type="date" class="prod-input" id="prodDateWelding"/>
+      </div>
+      <div class="prod-field" style="margin:0">
+        <label>Shop Out</label>
+        <input type="date" class="prod-input" id="prodDateShopOut"/>
+      </div>
+    </div>
+    <div class="prod-field">
+      <label>Ghi chú</label>
+      <input class="prod-input" id="prodNoteInput" placeholder="Ghi chú tiến độ..."/>
+    </div>
+    <div class="qc-actions">
+      <button class="tbtn" onclick="closeProdModal()">Huỷ</button>
+      <button class="tbtn green" onclick="submitProd()">💾 Lưu tiến độ</button>
+    </div>
+  </div>
+</div>
+
+<div id="qrPrintArea"></div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   QR PRINT MODULE — JS
+   Công đoạn của hệ thống: CHỜ XỬ LÝ → NHẬP KHO (IMPORT) → XUẤT KHO (EXPORT)
+═══════════════════════════════════════════════════════════════════════ */
+
+/* Ảnh QR (không cần thư viện) — y như format tham khảo */
+function qrUrl(text, size){
+  return 'https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size +
+         '&data=' + encodeURIComponent(String(text || '')) + '&format=png&qzone=1';
+}
+
+/* Đọc giá trị field linh hoạt (hỗ trợ nhiều biến thể tên cột) */
+function _qg(row, keys){
+  for(const k of keys){
+    if(row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '')
+      return String(row[k]).trim();
+  }
+  return '';
+}
+function _qclean(v){ return (v && v !== '—') ? v : ''; }
+
+/* URL tem QR: ưu tiên cột QR_URL (đã là /track?id=PROJECT/ITEM) */
+function _qrTrackUrl(row){
+  const u = _qg(row, ['QR_URL']);
+  if(u && !u.endsWith('/')) return u;
+  const proj = _qg(row, ['PROJECT','Project','Project_No']);
+  const item = _qg(row, ['ITEM','Item','Assembly_No']);
+  const id   = encodeURIComponent(proj + '/' + item);
+  return window.location.origin + '/track?id=' + id;
+}
+
+/* ── Tạo HTML 1 tem QR (cardW = bề rộng px) ─────────────────────────
+   Layout theo format tham khảo: header AMECC + QR + thông tin +
+   (DWG nếu có) + dải công đoạn 3 mốc + footer.                       */
+function _qrMakeCard(row, cardW){
+  cardW = cardW || 220;
+  // Chống XSS: mọi giá trị hiển thị đều thoát ký tự (_esc) trước khi ghép vào innerHTML.
+  const proj   = _esc(_qclean(_qg(row, ['PROJECT','Project','Project_No'])) || '—');
+  const item   = _esc(_qclean(_qg(row, ['ITEM','Item','Assembly_No'])) || '—');
+  const ship   = _esc(_qclean(_qg(row, ['SHIPMENT','Shipment'])) || '—');
+  const cust   = _esc(_qclean(_qg(row, ['CUSTOMER','Customer'])));
+  const qty    = _esc(_qclean(_qg(row, ["Q'TY",'QTY','QUANTITY','Qty'])));
+  const weight = _esc(_qclean(_qg(row, ['WEIGHT','Weight'])));
+  const size   = _esc(_qclean(_qg(row, ['SIZE','Size'])));
+  const mat    = _esc(_qclean(_qg(row, ['MATERIAL','Material'])));
+  const deliv  = _esc(_qclean(_qg(row, ['Delivery','DELIVERY','Delivery_time'])));
+  const imp    = _esc(_qclean(_qg(row, ['IMPORT','Import'])));
+  const exp    = _esc(_qclean(_qg(row, ['EXPORT','Export'])));
+  let   dwg    = _qg(row, ['DWG','Dwg']);
+  if(dwg.toLowerCase() === 'n/a' || dwg.toLowerCase() === 'na') dwg = '';
+  dwg = _esc(dwg);
+
+  const trackUrl = _qrTrackUrl(row);
+  const qrPx     = Math.round(cardW * 0.40);
+
+  /* Công đoạn: 3 mốc của hệ thống */
+  const stages = [
+    {lbl:'CHỜ XỬ LÝ', done:true,     color:'#f59e0b'},   // luôn đạt (đã tạo)
+    {lbl:'NHẬP KHO',  done:!!imp,    color:'#16a34a'},
+    {lbl:'XUẤT KHO',  done:!!exp,    color:'#0ea5e9'},
+  ];
+  const dotR = Math.max(10, Math.round(cardW*0.055));
+  const stageHtml = stages.map((s,i) => {
+    const bg  = s.done ? s.color : '#e2e8f0';
+    const brd = s.done ? s.color : '#cbd5e1';
+    const mark = s.done ? '<span style="color:#fff;font-size:'+Math.round(dotR*0.7)+'px;font-weight:900;line-height:'+dotR+'px;">✓</span>' : '';
+    const connector = (i < stages.length-1)
+      ? '<div style="flex:.6;height:2px;background:'+(stages[i+1].done? stages[i+1].color : '#e2e8f0')+';margin-bottom:'+(dotR+2)+'px;"></div>'
+      : '';
+    return '<div style="text-align:center;flex:0 0 auto;">'
+         +   '<div style="width:'+dotR+'px;height:'+dotR+'px;border-radius:50%;margin:0 auto 3px;'
+         +     'background:'+bg+';border:1.5px solid '+brd+';display:flex;align-items:center;justify-content:center;">'+mark+'</div>'
+         +   '<div style="font-size:7px;color:'+(s.done? '#334155':'#94a3b8')+';font-weight:'+(s.done?700:500)+';white-space:nowrap;">'+s.lbl+'</div>'
+         + '</div>'
+         + connector;
+  }).join('');
+
+  /* Khối DWG (ẩn nếu trống) */
+  const dwgHtml = dwg ? (
+    '<div style="display:flex;align-items:center;gap:6px;margin:6px 0;'
+    + 'padding:5px 8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;border-left:3px solid #2563eb;">'
+    +   '<span style="font-size:11px;">📄</span>'
+    +   '<div style="flex:1;min-width:0;">'
+    +     '<div style="font-size:7px;font-weight:700;color:#1d4ed8;text-transform:uppercase;letter-spacing:.4px;">Bản vẽ DWG</div>'
+    +     '<div style="font-size:8px;color:#1d4ed8;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+    +        (dwg.length>40 ? '…'+dwg.slice(-38) : dwg) + '</div>'
+    +   '</div>'
+    + '</div>') : '';
+
+  /* Badge trạng thái */
+  const st = (exp ? 'XUẤT KHO' : imp ? 'NHẬP KHO' : 'CHỜ XỬ LÝ');
+  const stBg  = exp ? '#dcfce7' : imp ? '#dbeafe' : '#fef9c3';
+  const stCol = exp ? '#15803d' : imp ? '#1d4ed8' : '#854d0e';
+
+  const infoLine = (icon, val) => val
+    ? '<div style="font-size:8.5px;color:#475569;margin-bottom:2px;">'+icon+' '+val+'</div>' : '';
+
+  return ''
+  + '<div class="qrm-card" style="width:'+cardW+'px;background:#fff;border-radius:9px;'
+  +   'padding:12px;font-family:Arial,Helvetica,sans-serif;border:1px solid #d7dee8;'
+  +   'display:inline-block;vertical-align:top;color:#111;box-sizing:border-box;">'
+
+  /* Header */
+  + '<div style="display:flex;justify-content:space-between;align-items:center;'
+  +   'border-bottom:2px solid #1F3864;padding-bottom:6px;margin-bottom:8px;">'
+  +   '<div><div style="font-size:11px;font-weight:900;color:#1F3864;letter-spacing:1px;">AMECC ERP</div>'
+  +   '<div style="font-size:8px;color:#64748b;">Quản lý Xuất / Nhập kho</div></div>'
+  +   '<div style="text-align:right;font-size:8px;color:#64748b;">'
+  +     '<div>Dự án: <b style="color:#1F3864;">'+proj+'</b></div>'
+  +     '<div>Lô: <b>'+ship+'</b></div></div>'
+  + '</div>'
+
+  /* QR + thông tin */
+  + '<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:8px;">'
+  +   '<img src="'+qrUrl(trackUrl, 140)+'" width="'+qrPx+'" height="'+qrPx+'" '
+  +        'style="border-radius:4px;border:1px solid #e5edf6;flex-shrink:0;" '
+  +        'onerror="this.style.display=\'none\';this.insertAdjacentHTML(\'afterend\',\'<div style=&quot;width:'+qrPx+'px;height:'+qrPx+'px;border:1px dashed #cbd5e1;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8px;color:#94a3b8;text-align:center;&quot;>QR<br>(mất mạng)</div>\')">'
+  +   '<div style="flex:1;min-width:0;">'
+  +     '<div style="font-size:14px;font-weight:900;color:#0f172a;word-break:break-all;line-height:1.15;margin-bottom:4px;">'+item+'</div>'
+  +     infoLine('👤', cust)
+  +     infoLine('📦 SL:', qty)
+  +     infoLine('⚖', weight ? weight+' kg' : '')
+  +     infoLine('📐', size)
+  +     infoLine('🔩', mat)
+  +     (deliv ? '<div style="font-size:8.5px;color:#d97706;font-weight:700;">🗓 '+deliv+'</div>' : '')
+  +   '</div>'
+  + '</div>'
+
+  + dwgHtml
+
+  /* Dải công đoạn 3 mốc */
+  + '<div style="display:flex;justify-content:space-between;align-items:flex-start;'
+  +   'padding:7px 6px;background:#f8fafc;border:1px solid #eef2f7;border-radius:7px;margin-bottom:7px;">'
+  +   stageHtml
+  + '</div>'
+
+  /* Ngày nhập / xuất + badge */
+  + '<div style="display:flex;gap:6px;margin-bottom:7px;">'
+  +   '<div style="flex:1;border:1px solid #e8f0f8;border-radius:6px;padding:5px 8px;background:#f8fafc;">'
+  +     '<div style="font-size:8px;color:#64748b;font-weight:600;">📥 Nhập kho</div>'
+  +     '<div style="font-size:11px;font-weight:800;color:#15803d;">'+(imp||'—')+'</div></div>'
+  +   '<div style="flex:1;border:1px solid #e8f0f8;border-radius:6px;padding:5px 8px;background:#f8fafc;">'
+  +     '<div style="font-size:8px;color:#64748b;font-weight:600;">📤 Xuất kho</div>'
+  +     '<div style="font-size:11px;font-weight:800;color:#0369a1;">'+(exp||'—')+'</div></div>'
+  + '</div>'
+
+  /* Footer */
+  + '<div style="display:flex;align-items:center;justify-content:space-between;'
+  +   'border-top:1px solid #f1f5f9;padding-top:5px;">'
+  +   '<span style="display:inline-block;padding:2px 9px;border-radius:11px;font-size:9px;'
+  +     'font-weight:800;background:'+stBg+';color:'+stCol+';">'+st+'</span>'
+  +   '<span style="font-size:7px;color:#94a3b8;">Quét QR để cập nhật · '+new Date().toLocaleDateString('vi-VN')+'</span>'
+  + '</div>'
+
+  + '</div>';
+}
+
+/* ── Lấy danh sách dòng cần thao tác ───────────────────────────────
+   Ưu tiên: dòng đã tick (getSelectedRows nếu có) → dòng đang lọc (FIL)
+   → toàn bộ (ALL).                                                    */
+function _qrFilteredList(){
+  if(typeof FIL !== 'undefined' && FIL && FIL.length) return FIL;
+  if(typeof ALL !== 'undefined' && ALL) return ALL;
+  return [];
+}
+function _qrSelectedList(){
+  try{ if(typeof getSelectedRows === 'function'){ const s = getSelectedRows(); if(s && s.length) return s; } }catch(e){}
+  return _qrFilteredList();
+}
+
+/* ── Mở modal xem trước 1 tem (gọi từ nút QR mỗi dòng) ─────────────── */
+let _qrmRow = null;
+function openQRPreview(row){
+  if(!row){ return; }
+  _qrmRow = row;
+  const item = _qclean(_qg(row, ['ITEM','Item','Assembly_No'])) || 'Cấu kiện';
+  document.getElementById('qrm-title').textContent = 'Tem QR — ' + item;
+  document.getElementById('qrm-preview').innerHTML = _qrMakeCard(row, 360);
+  document.getElementById('qrm-url').textContent   = '🔗 ' + _qrTrackUrl(row);
+  const cnt = document.getElementById('qrm-count');
+  if(cnt) cnt.textContent = _qrFilteredList().length.toLocaleString();
+  document.getElementById('qrPrintModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeQRPreview(){
+  document.getElementById('qrPrintModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+/* Đóng khi bấm nền tối / phím Esc */
+document.getElementById('qrPrintModal').addEventListener('click', function(e){
+  if(e.target === this) closeQRPreview();
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') closeQRPreview();
+});
+
+/* ── In: dồn card vào #qrPrintArea rồi window.print() ──────────────── */
+function _qrDoPrint(cards, waitMs){
+  const pa = document.getElementById('qrPrintArea');
+  pa.innerHTML = cards;
+  pa.style.display = 'flex';
+  setTimeout(function(){
+    window.print();
+    setTimeout(function(){ pa.style.display = 'none'; pa.innerHTML = ''; }, 600);
+  }, waitMs || 350);  // chờ ảnh QR tải xong
+}
+
+/* In tem đang xem trong modal */
+function printOneQR(){
+  if(!_qrmRow) return;
+  closeQRPreview();
+  _qrDoPrint(_qrMakeCard(_qrmRow, 240), 400);
+}
+
+/* In toàn bộ danh sách đang lọc (giới hạn 200 để khỏi treo máy in) */
+function printAllQR(){
+  let list = _qrFilteredList();
+  if(!list.length){ alert('Không có cấu kiện nào để in.'); return; }
+  if(list.length > 200){
+    alert('Danh sách có ' + list.length + ' cấu kiện — chỉ in 200 tem đầu mỗi lần để tránh treo máy in.');
+    list = list.slice(0, 200);
+  }
+  closeQRPreview();
+  _qrDoPrint(list.map(r => _qrMakeCard(r, 200)).join(''), 800);
+}
+
+/* In các dòng đã tick chọn (gọi từ nút "In QR" trên thanh công cụ) */
+function printSelectedQR(){
+  let list = _qrSelectedList();
+  if(!list.length){ alert('Chưa chọn cấu kiện nào để in QR.'); return; }
+  if(list.length > 200){
+    alert('Đã chọn ' + list.length + ' cấu kiện — chỉ in 200 tem đầu mỗi lần.');
+    list = list.slice(0, 200);
+  }
+  _qrDoPrint(list.map(r => _qrMakeCard(r, 200)).join(''), 800);
+}
+</script>
+
+</body>
+</html>

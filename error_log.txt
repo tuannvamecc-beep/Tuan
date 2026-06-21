@@ -1,0 +1,19 @@
+[2026-06-19 20:01:43] [api_dashboard_query] SELECTs to the left and right of UNION ALL do not have the same number of result columns
+[2026-06-19 20:01:47] [api_dashboard_query] SELECTs to the left and right of UNION ALL do not have the same number of result columns
+[2026-06-19 20:30:38] [api_dashboard_query] SELECTs to the left and right of UNION ALL do not have the same number of result columns
+[2026-06-19 20:42:57] [db_sync_U305] table production_items has no column named description
+[2026-06-19 20:43:39] [upload_sync] table production_items has no column named description
+[2026-06-19 20:48:51] [api_dashboard_query] SELECTs to the left and right of UNION ALL do not have the same number of result columns
+[2026-06-19 21:23:52] [upload_sync] table production_items has no column named description
+[2026-06-19 21:24:13] [api_dashboard_query] SELECTs to the left and right of UNION ALL do not have the same number of result columns
+[2026-06-19 21:45:27] [db_sync_U305] table production_items has no column named description
+[2026-06-19 21:46:45] [api_dashboard_query] SELECTs to the left and right of UNION ALL do not have the same number of result columns
+[2026-06-19 21:47:02] [api_dashboard_query] SELECTs to the left and right of UNION ALL do not have the same number of result columns
+[2026-06-21 12:29:36] [db_sync_U305] Incorrect number of bindings supplied. The current statement uses 21, and there are 22 supplied.
+[2026-06-21 12:50:20] [sync_db_to_excel_NONEXISTENT_PROJ] Không tìm thấy file NONEXISTENT_PROJ.xlsx trong projects/ hoặc backup/
+[2026-06-21 12:50:21] [sync_db_to_excel_PROJ_MISSING_EXCEL] Không tìm thấy file PROJ_MISSING_EXCEL.xlsx trong projects/ hoặc backup/
+[2026-06-21 13:04:01] [sync_db_to_excel_NONEXISTENT_PROJ] Không tìm thấy file NONEXISTENT_PROJ.xlsx trong projects/ hoặc backup/
+[2026-06-21 13:04:02] [sync_db_to_excel_PROJ_MISSING_EXCEL] Không tìm thấy file PROJ_MISSING_EXCEL.xlsx trong projects/ hoặc backup/
+[2026-06-21 13:04:07] [api_update_status_order] Chưa xác nhận BLASTING. Phải quét xác nhận Blasting trước khi xuất kho.
+[2026-06-21 13:06:24] [sync_db_to_excel_NONEXISTENT_PROJ] Không tìm thấy file NONEXISTENT_PROJ.xlsx trong projects/ hoặc backup/
+[2026-06-21 13:06:25] [sync_db_to_excel_PROJ_MISSING_EXCEL] Không tìm thấy file PROJ_MISSING_EXCEL.xlsx trong projects/ hoặc backup/
